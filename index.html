@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cobra las esperas en carga y descarga | CronoTaco</title>
+<meta name="description" content="Registra con un toque cuánto esperas en el muelle, calcula la indemnización por paralización (art. 22 Ley 15/2009) y descarga un expediente en PDF listo para reclamar. Gratis y sin registro.">
+<link rel="canonical" href="https://cronotaco.com/">
+<meta name="theme-color" content="#1c4e9d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:title" content="Cobra las esperas en carga y descarga | CronoTaco">
+<meta property="og:description" content="Un toque al llegar, otro al terminar. CronoTaco calcula lo que te deben por la espera y prepara el expediente.">
+<meta property="og:image" content="https://cronotaco.com/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:site_name" content="CronoTaco"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://cronotaco.com/og.jpg"><link rel="alternate" hreflang="es-ES" href="https://cronotaco.com/"><meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:url" content="https://cronotaco.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"CronoTaco","url":"https://cronotaco.com/","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":"es-ES","description":"Registro de esperas en carga y descarga, cálculo de la indemnización por paralización y expediente de reclamación en PDF para transportistas.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"image":"https://cronotaco.com/og.jpg","publisher":{"@type":"Organization","name":"CronoTaco","url":"https://cronotaco.com/","logo":"https://cronotaco.com/icon-512.png"}}</script>
+<meta name="claude:search" content="App móvil para camioneros que registra con un toque la llegada y el fin de una espera en carga o descarga, lee el albarán, calcula la indemnización por paralización y prepara un expediente de reclamación descargable. Diseño inspirado en la señalización de carretera: azul de autovía, asfalto y amarillo de alta visibilidad, botones grandes como placas de señal, cronómetro tipo tacógrafo con el dinero acumulado en directo; con dos toques, llegada y fin, la reclamación queda lista para descargar.">
+<style>
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/Inter-Regular.woff) format("woff")}
+@font-face{font-family:Inter;font-weight:500 600;font-display:swap;src:url(fonts/Inter-SemiBold.woff) format("woff")}
+@font-face{font-family:"Inter Tight";font-weight:500 800;font-display:swap;src:url(fonts/InterDisplay-Bold.woff) format("woff")}
+</style>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4f1,#0f1114);--ink:light-dark(#121417,#f1f2ef);--mute:light-dark(#5f656c,#9aa0a7);
+--line:light-dark(#dfe1dd,#262a30);--soft:light-dark(#e9ebe7,#181b20);--card:light-dark(#ffffff,#15181c);
+--blue:light-dark(#1c4e9d,#2f68c8);--blue-soft:light-dark(#dbe6f7,#1a2a44);--hv:#ffcc00;--asf:#16191d;
+--acc:var(--blue);--acc-ink:#fff;--acc-soft:var(--blue-soft);
+--bad:light-dark(#c4321f,#ff7a66);--ok:light-dark(#0b7a4b,#4fd197);--warn:light-dark(#8a5a00,#ffcc00);
+--disp:"Barlow Condensed","Inter Tight","Arial Narrow",Inter,system-ui,sans-serif;
+--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);line-height:1;margin:0 0 .4em;letter-spacing:-.005em;font-weight:700}
+h1{font-size:clamp(38px,10.5vw,50px)}h2{font-size:27px}h3{font-size:21px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* CronoTaco · sistema «Señal»: azul de autovía, asfalto y amarillo de alta visibilidad */
+.app{width:min(540px,100%);margin:0 auto;min-height:100svh;display:flex;flex-direction:column;padding:0 18px env(safe-area-inset-bottom)}
+.bar{display:flex;align-items:center;gap:2px;min-height:64px;position:sticky;top:0;z-index:5;background:var(--bg)}
+.bar::after{content:"";position:absolute;left:-18px;right:-18px;bottom:0;height:1px;background:var(--line);opacity:0;transition:opacity .2s}
+.brand{margin-right:auto;border:0;background:none;padding:6px 6px 6px 0;cursor:pointer;color:inherit;border-radius:12px;transition:transform .2s var(--ease)}.brand:active{transform:scale(.97)}
+.bar b{font:700 25px/1 var(--disp);letter-spacing:-.01em;display:flex;gap:9px;align-items:center}
+.bar b i{width:30px;height:30px;border-radius:8px;background:var(--blue);position:relative;flex:none;box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 3.5px #fff}
+.bar b i::before{content:"";position:absolute;inset:8px;border:2px solid #fff;border-radius:50%}
+.bar b i::after{content:"";position:absolute;left:50%;top:10px;width:2.5px;height:6px;margin-left:-1.25px;border-radius:2px;background:var(--hv);transform-origin:50% 5px;transform:rotate(40deg)}
+.ic{width:48px;height:48px;border:0;background:transparent;border-radius:14px;cursor:pointer;display:grid;place-items:center;color:var(--ink);transition:background .2s var(--ease),transform .2s var(--ease)}
+.ic:hover{background:var(--soft)}.ic:active{transform:scale(.9)}
+.ic svg{width:24px;height:24px;stroke-width:1.9}
+#scr{flex:1;display:flex;flex-direction:column;padding-bottom:32px;animation:in .38s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-family:var(--disp)}
+.lead{color:var(--mute);margin:0 0 20px}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:14px;padding:16px 0}
+/* botones: placas de señal */
+.primary{width:100%;min-height:76px;border:0;border-radius:18px;background:var(--blue);color:#fff;font:700 25px/1.1 var(--disp);letter-spacing:.005em;cursor:pointer;padding:14px 24px;box-shadow:inset 0 0 0 4px var(--blue),inset 0 0 0 6px rgb(255 255 255 / .9),0 1px 0 rgb(0 0 0 / .08);transition:transform .28s var(--spring),filter .2s var(--ease),opacity .2s;touch-action:manipulation}
+.primary:hover:not(:disabled){filter:brightness(1.06)}
+.primary:active:not(:disabled){transform:scale(.975)}
+.primary.big{min-height:88px;font-size:28px}
+.primary.stop{background:var(--asf);color:#fff;box-shadow:inset 0 0 0 4px var(--asf),inset 0 0 0 6px var(--hv)}
+.primary:disabled{opacity:.35;cursor:not-allowed}
+.sec{width:100%;min-height:60px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-weight:600;cursor:pointer;padding:10px 20px;transition:border-color .2s var(--ease),transform .25s var(--spring)}
+.sec:hover{border-color:var(--ink)}.sec:active{transform:scale(.98)}
+.link{border:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:2px;text-underline-offset:5px;cursor:pointer;min-height:48px;padding:0 6px;font-size:15px;font-weight:500;transition:text-decoration-color .2s}
+.link:hover{text-decoration-color:var(--blue)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 12px}
+.note{font-size:14px;color:var(--mute)}
+/* inicio: la señal grande */
+.sign{position:relative;width:100%;min-height:min(46svh,380px);border:0;border-radius:24px;background:var(--blue);color:#fff;cursor:pointer;text-align:left;padding:26px 24px 24px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;box-shadow:inset 0 0 0 6px var(--blue),inset 0 0 0 9px #fff,0 18px 40px -22px var(--blue);transition:transform .35s var(--spring);touch-action:manipulation;overflow:hidden}
+.sign:active{transform:scale(.97)}
+.sign .pic{width:84px;height:56px;color:#fff}
+.sign b{display:block;font:700 clamp(46px,13vw,64px)/.94 var(--disp);letter-spacing:-.005em}
+.sign small{display:block;margin-top:10px;font:500 16px/1.3 Inter,sans-serif;opacity:.85}
+.sign .go{position:absolute;right:22px;bottom:22px;width:58px;height:58px;border-radius:50%;background:#fff;color:var(--blue);display:grid;place-items:center;transition:transform .45s var(--spring)}
+.sign:hover .go{transform:translateX(4px)}
+.sign .go svg{width:28px;height:28px}
+.plate{display:flex;align-items:center;gap:12px;background:var(--hv);color:#14161a;border-radius:14px;padding:12px 16px;font-weight:600;font-size:15px;line-height:1.3}
+.plate b{font:700 30px/1 var(--disp);flex:none}
+/* ruta: pasos como paradas */
+.route{list-style:none;margin:2px 0 0;padding:0;display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));position:relative;font-size:13px;color:var(--mute);text-align:center}
+.route::before{content:"";position:absolute;left:calc(50%/var(--n,3));right:calc(50%/var(--n,3));top:11px;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,transparent 10px 18px);background-size:18px 2px;animation:lane 1.6s linear infinite}
+@keyframes lane{to{background-position:18px 0}}
+.route li{display:grid;justify-items:center;gap:5px;position:relative;line-height:1.25}
+.route i{width:24px;height:24px;border-radius:50%;background:var(--bg);border:2px solid var(--line);display:grid;place-items:center;font:700 13px/1 var(--disp);font-style:normal;color:var(--mute)}
+.route li.done i{background:var(--blue);border-color:var(--blue);color:#fff}
+.route li.now i{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
+.route li.now{color:var(--ink);font-weight:600}
+.route.top{margin:4px 0 18px}
+/* espera: cuadro tipo tacógrafo */
+.taco{background:var(--asf);color:#f4f5f2;border-radius:24px;padding:22px 20px 20px;margin-top:6px;display:grid;gap:14px}
+.taco .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#aab0b6}
+.timer{font:700 clamp(88px,28vw,128px)/.86 var(--disp);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.timer small{font:600 22px/1 var(--disp);color:#aab0b6;margin-left:6px;letter-spacing:0}
+.earn{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.earn b{font:700 40px/1 var(--disp);color:var(--hv);font-variant-numeric:tabular-nums;transition:transform .4s var(--spring)}
+.earn b.bump{transform:scale(1.08)}
+.earn span{font-size:14px;color:#aab0b6}
+.track{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.track u{display:block;height:12px;border-radius:3px;background:#2c3035;position:relative;overflow:hidden;text-decoration:none}
+.track u:first-child{background:repeating-linear-gradient(135deg,#2c3035 0 4px,#3a3f45 4px 8px)}
+.track u::after{content:"";position:absolute;inset:0;width:var(--p,0%);background:var(--hv);transition:width 1s var(--ease)}
+.track u:first-child::after{background:#8c939a}
+.tk{display:flex;justify-content:space-between;font-size:12px;color:#8c939a;margin-top:-6px}
+.pill{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#24282d;font-size:13px;font-weight:600;color:#c9ced3}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 2s var(--ease) infinite}
+.taco.over .pill{background:var(--hv);color:#14161a}
+@keyframes pulse{50%{opacity:.25}}
+.chip{display:inline-block;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600;background:var(--soft);white-space:nowrap}
+.st-pendiente{color:var(--warn)}.st-listo{color:var(--blue)}.st-enviado{color:var(--mute)}.st-disputa{color:var(--bad)}.st-cobrado{color:var(--ok)}
+.chip.st-listo{background:var(--blue-soft)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:2px 18px;margin:0 0 14px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:center}
+.f:last-child{border-bottom:0}
+.f .k{font-size:14px;color:var(--mute)}.f .v{font:700 21px/1.15 var(--disp);font-variant-numeric:tabular-nums}.f .src{font-size:12px;color:var(--mute);text-align:right}
+.f.miss .k{color:var(--bad);font-weight:600}
+.f input,.f select{grid-column:1/-1;width:100%;min-height:54px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);transition:border-color .2s var(--ease)}
+.f input:focus,.f select:focus,.fld input:focus,.fld select:focus{border-color:var(--blue);outline:none}
+.f.miss input{border-color:var(--bad)}
+.conf{border:2px solid var(--bad);border-radius:20px;padding:14px 18px;margin:0 0 14px;background:var(--card)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pick button{min-height:92px;border:2px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;padding:8px;transition:border-color .2s,transform .25s var(--spring)}
+.pick button:hover{border-color:var(--blue)}.pick button:active{transform:scale(.97)}
+.pick button b{display:block;font:700 34px/1.05 var(--disp)}
+.amount{display:inline-block;align-self:flex-start;font:700 clamp(52px,16vw,100px)/.9 var(--disp);max-width:100%;font-variant-numeric:tabular-nums;background:var(--hv);color:#14161a;border-radius:18px;padding:12px 18px 8px;margin:4px 0 14px;animation:pop .5s var(--spring)}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.msg{padding:12px 16px;border-radius:14px;background:var(--soft);margin:0 0 14px;font-size:15px;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.msg::before{content:"";width:8px;height:8px;border-radius:2px;margin-top:7px;background:var(--mute)}
+.msg>button{grid-column:2;justify-self:start;padding:0}.msg>label,.msg>input{grid-column:1/-1}
+.msg.bad::before{background:var(--bad)}.msg.ok::before{background:var(--ok)}.msg.warn::before{background:var(--hv);outline:1px solid #b38f00}
+.docimg{width:100%;border-radius:16px;border:1px solid var(--line);background:#fff;margin-bottom:12px}
+textarea.letter{width:100%;min-height:300px;border:2px solid var(--line);border-radius:16px;padding:16px;background:var(--card);font-size:15px;line-height:1.55}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+@media (max-width:480px){.kp.r{grid-template-columns:1fr 1fr}.kp.r .wide{grid-column:1/-1;order:3}}
+.sticky{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:2}
+.primary.sticky{box-shadow:inset 0 0 0 4px var(--blue),inset 0 0 0 6px rgb(255 255 255 / .9),0 14px 30px -10px rgb(10 30 70 / .5)}
+.primary.sticky:disabled{opacity:1;background:var(--soft);color:var(--mute);box-shadow:none}
+.kp div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kp b{display:block;font:700 clamp(19px,5.4vw,25px)/1.15 var(--disp);white-space:nowrap;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.case{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:16px 10px;border:0;border-bottom:1px solid var(--line);cursor:pointer;background:none;width:100%;text-align:left;border-radius:0;transition:background .2s var(--ease)}
+.case:hover{background:var(--soft)}
+.case>span:last-child b{font:700 22px/1.2 var(--disp)}
+details{border-bottom:1px solid var(--line);padding:6px 0}
+summary{min-height:56px;display:flex;align-items:center;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .25s var(--ease)}
+details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:9px 4px;text-align:left;vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums}
+.fld{display:grid;gap:4px;margin-bottom:12px}.fld input,.fld select{min-height:54px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);width:100%}
+.steps{display:grid;gap:8px}.steps div{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px}
+.steps i{display:block;height:8px;border-radius:4px;background:var(--mute)}
+.steps i.hot{background:var(--hv)}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--asf);color:#fff;padding:13px 18px;border-radius:16px;font-size:15px;font-weight:500;line-height:1.35;width:max-content;max-width:92vw;z-index:9;animation:toast .4s var(--spring);box-shadow:0 12px 30px -12px rgb(0 0 0 / .5)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,12px) scale(.96)}}
+@media (min-width:900px){.app{padding-top:24px}}
+</style>
+<div class="app">
+<header class="bar"><button class="brand" id="b-home" aria-label="CronoTaco, ir al inicio"><b><i></i>CronoTaco</b></button><button class="ic" id="b-list" aria-label="Mis reclamaciones" title="Mis reclamaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button><button class="ic" id="b-more" aria-label="Ajustes y detalles legales" title="Ajustes"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></header>
+<nav id="rt" aria-label="Pasos"></nav>
+<noscript><section style="padding:24px 20px;max-width:640px;margin:0 auto"><h1>Cobra las esperas en carga y descarga</h1><p>CronoTaco es una app gratuita para camioneros y pequeñas flotas: pulsa «Registrar llegada» al llegar al muelle y «Finalizar espera» al terminar. Calcula la indemnización por paralización del artículo 22 de la Ley 15/2009 (40 € por hora o fracción a partir de la primera hora) y prepara un expediente en PDF con la reclamación para que tú decidas cuándo enviarla.</p><p><a href="ayuda.html">Guía: cómo reclamar las esperas en carga y descarga</a></p></section></noscript><main id="scr" aria-live="polite"><div class="hero"><button class="primary big" disabled>Cargando…</button></div></main>
+</div>
+<input type="file" id="foto" accept="image/*" capture="environment" hidden>
+
+<script>
+/* CronoTaco · generador de PDF sin dependencias (A4, Helvetica, WinAnsi, JPEG) */
+const RCPDF=(()=>{
+const W={F1:[278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 761, 556, 556, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 556, 611, 556, 556, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 556, 500, 667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500],F2:[278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 761, 556, 556, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 556, 611, 556, 556, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 556, 500, 667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556]};
+const CP={8364:128,8218:130,402:131,8222:132,8230:133,8224:134,8225:135,710:136,8240:137,352:138,8249:139,338:140,381:142,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,353:154,8250:155,339:156,382:158,376:159};
+const code=ch=>{const c=ch.codePointAt(0);if(c<128)return c;if(CP[c])return CP[c];if(c>=160&&c<256)return c;if(c===8203||c===65279)return -1;return 63};
+const enc=s=>{let o='';for(const ch of String(s)){const c=code(ch);if(c<0)continue;o+=String.fromCharCode(c)}return o};
+const esc=s=>s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+const width=(s,f,size)=>{let t=0;for(const ch of enc(s)){const c=ch.charCodeAt(0);t+=c>=32?W[f][c-32]:0}return t*size/1000};
+function wrap(text,f,size,maxw){
+  const out=[];
+  String(text??'').split('\n').forEach(par=>{
+    if(!par.trim()){out.push('');return}
+    let line='';
+    par.split(/ +/).forEach(word=>{
+      let cand=line?line+' '+word:word;
+      if(width(cand,f,size)<=maxw){line=cand;return}
+      if(line)out.push(line);
+      line=word;
+      while(width(line,f,size)>maxw){let i=line.length;while(i>1&&width(line.slice(0,i),f,size)>maxw)i--;out.push(line.slice(0,i));line=line.slice(i)}
+    });
+    out.push(line);
+  });
+  return out;
+}
+function jpegSize(b){let i=2;while(i<b.length){if(b[i]!==0xFF){i++;continue}const m=b[i+1];const len=(b[i+2]<<8)|b[i+3];if(m>=0xC0&&m<=0xC3)return{h:(b[i+5]<<8)|b[i+6],w:(b[i+7]<<8)|b[i+8],comps:b[i+9]};i+=2+len}return null}
+function build(blocks,opt={}){
+  const PW=595.28,PH=841.89,M=50,CW=PW-2*M,TOP=PH-M,BOT=M+28;
+  const pages=[];let cur=null,y=0;const imgs=[];
+  const np=()=>{cur={ops:[],imgs:[]};pages.push(cur);y=TOP};
+  const need=h=>{if(!cur||y-h<BOT)np()};
+  const color=c=>c?`${c[0]} ${c[1]} ${c[2]} rg`:'0 0 0 rg';
+  const text=(s,x,yy,f,size,c)=>cur.ops.push(`BT ${color(c)} /${f} ${size} Tf ${x.toFixed(2)} ${yy.toFixed(2)} Td (${esc(enc(s))}) Tj ET`);
+  const para=(s,f,size,lead,c,indent=0,bullet=null)=>{wrap(s,f,size,CW-indent).forEach((ln,i)=>{need(lead);y-=lead;if(bullet&&i===0)text(bullet,M+indent-11,y,f,size,c);text(ln,M+indent,y,f,size,c)})};
+  np();
+  for(const b of blocks){
+    if(b.t==='h1'){need(40);para(b.x,'F2',20,24,[0.05,0.05,0.07]);y-=6}
+    else if(b.t==='h2'){need(46);y-=14;para(b.x,'F2',13,17,[0.05,0.05,0.07]);cur.ops.push(`0.85 0.86 0.88 RG 0.6 w ${M} ${(y-5).toFixed(2)} m ${(M+CW).toFixed(2)} ${(y-5).toFixed(2)} l S`);y-=10}
+    else if(b.t==='p')para(b.x,b.bold?'F2':'F1',b.size||10.5,(b.size||10.5)*1.45,b.color);
+    else if(b.t==='small')para(b.x,'F1',8.5,12,[0.36,0.39,0.44]);
+    else if(b.t==='li')para(b.x,'F1',10.5,15,b.color,14,'•');
+    else if(b.t==='gap')y-=b.h||8;
+    else if(b.t==='box'){const lines=wrap(b.x,'F2',11,CW-24);const h=lines.length*15+16;need(h+6);cur.ops.push(`0.95 0.96 0.97 rg ${M} ${(y-h).toFixed(2)} ${CW} ${h.toFixed(2)} re f`);cur.ops.push(`0.12 0.27 1 rg ${M} ${(y-h).toFixed(2)} 3 ${h.toFixed(2)} re f`);let yy=y-8;lines.forEach(l=>{yy-=15;text(l,M+12,yy+3,'F2',11)});y-=h+6}
+    else if(b.t==='table'){
+      const ws=b.widths.map(f=>f*CW),al=b.align||[];
+      b.rows.forEach((r,ri)=>{const f=(ri===0&&b.head)||r.bold?'F2':'F1';const cells=r.cells||r;const wr=cells.map((c,i)=>wrap(c,f,9.5,ws[i]-8));const h=Math.max(...wr.map(x=>x.length))*13+8;need(h);let x=M;cells.forEach((c,i)=>{wr[i].forEach((ln,li)=>{const tw=width(ln,f,9.5);const tx=al[i]==='r'?x+ws[i]-4-tw:x+4;text(ln,tx,y-13-li*13,f,9.5)});x+=ws[i]});cur.ops.push(`0.85 0.86 0.88 RG 0.5 w ${M} ${(y-h).toFixed(2)} m ${(M+CW).toFixed(2)} ${(y-h).toFixed(2)} l S`);y-=h});y-=4}
+    else if(b.t==='pre'){para(b.x,'F1',10.5,15.2)}
+    else if(b.t==='page')np();
+    else if(b.t==='img'&&b.jpeg){const s=jpegSize(b.jpeg);if(!s)continue;let w=Math.min(CW,b.maxw||CW),h=w*s.h/s.w;const maxh=TOP-BOT-40;if(h>maxh){h=maxh;w=h*s.w/s.h}need(h+8);const id=imgs.length+1;imgs.push({b:b.jpeg,...s});cur.imgs.push(id);y-=h;cur.ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${M} ${y.toFixed(2)} cm /Im${id} Do Q`);cur.ops.push(`0.8 0.8 0.8 RG 0.5 w ${M} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);y-=8}
+  }
+  const N=pages.length;
+  pages.forEach((p,i)=>{const f=enc(`${opt.footer||''}   ·   Página ${i+1} de ${N}`);p.ops.push(`BT 0.45 0.47 0.5 rg /F1 8 Tf ${M} 32 Td (${esc(f)}) Tj ET`)});
+  // ensamblado
+  const chunks=[];let off=0;const offs=[];
+  const put=x=>{const u=typeof x==='string'?Uint8Array.from(x,c=>c.charCodeAt(0)&255):x;chunks.push(u);off+=u.length};
+  const obj=(n,body)=>{offs[n]=off;put(`${n} 0 obj\n`);(Array.isArray(body)?body:[body]).forEach(put);put('\nendobj\n')};
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const imgBase=6,pageBase=imgBase+imgs.length;
+  const kids=pages.map((_,i)=>`${pageBase+i*2} 0 R`).join(' ');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
+  obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(4,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  obj(5,`<< /Title (${esc(enc(opt.title||'Expediente'))}) /Producer (CronoTaco) /Creator (CronoTaco) >>`);
+  imgs.forEach((im,i)=>obj(imgBase+i,[`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /${im.comps===1?'DeviceGray':'DeviceRGB'} /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.b.length} >>\nstream\n`,im.b,'\nendstream']));
+  pages.forEach((p,i)=>{const pn=pageBase+i*2,cn=pn+1;const xo=p.imgs.length?`/XObject << ${p.imgs.map(id=>`/Im${id} ${imgBase+id-1} 0 R`).join(' ')} >>`:'';
+    obj(pn,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> ${xo} >> /Contents ${cn} 0 R >>`);
+    const s=p.ops.join('\n');obj(cn,[`<< /Length ${s.length} >>\nstream\n`,s,'\nendstream'])});
+  const total=pageBase+N*2;const xref=off;
+  put(`xref\n0 ${total}\n0000000000 65535 f \n`);for(let n=1;n<total;n++)put(String(offs[n]).padStart(10,'0')+' 00000 n \n');
+  put(`trailer\n<< /Size ${total} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const outb=new Uint8Array(off);let p=0;chunks.forEach(c=>{outb.set(c,p);p+=c.length});return outb;
+}
+return {build,enc,width,wrap,jpegSize};
+})();
+
+</script>
+<script>
+{
+/* ---------- parámetros legales (fecha y fuente) ---------- */
+const IPREM_DIA=20, IPREM_TXT='IPREM diario de 20 € (Ley 31/2022, prorrogado en 2026 y, salvo norma nueva, en 2027)';
+const KEY='cronotaco_v1';
+/* Configuración de lanzamiento: GA vacío = sin medición externa ni banner */
+const CFG={ga:'',piloto:true,dominio:'https://cronotaco.com'};
+const IN_CLAUDE=typeof claude!=='undefined'&&!!claude?.use;
+function track(name,params={}){
+  try{
+    const c=C(S.ui.id);const secs=c&&c.tIni?Math.round((Date.now()-c.tIni)/1000):undefined;
+    (S.funnel=S.funnel||[]).push({e:name,t:Date.now()});if(S.funnel.length>300)S.funnel.splice(0,100);
+    if(CFG.ga&&S.prefs.consent==='si'&&window.gtag)gtag('event',name,{...params,segundos:secs,demo:c?.demo?1:0});
+  }catch(e){}
+}
+function loadGA(){if(!CFG.ga||S.prefs.consent!=='si'||window.gtag)return;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',CFG.ga,{anonymize_ip:true});const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+CFG.ga;document.head.appendChild(s)}
+const ESTADOS={pendiente:'Pendiente de datos',listo:'Listo para enviar',enviado:'Enviado',disputa:'En disputa',cobrado:'Cobrado'};
+const SCRN={home:'Inicio',espera:'Espera en curso',foto:'Foto del albarán',leyendo:'Lectura IA',revisar:'Revisar datos',importe:'Importe',reclamacion:'Reclamación',caso:'Detalle'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(Math.round(n*100)/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hhmm=s=>s?s.slice(11,16):'—';
+const dmy=s=>{if(!s)return '—';const [y,m,d]=s.slice(0,10).split('-');return `${d}/${m}/${y}`};
+const full=s=>s?`${dmy(s)} ${hhmm(s)}`:'—';
+const dur=min=>`${Math.floor(min/60)} h ${pad(Math.round(min%60))} min`;
+const uid=()=>Math.random().toString(36).slice(2,9);
+function toast(t){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3400)}
+
+/* ---------- estado guardado ---------- */
+let S=null,storeOk=true;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){storeOk=false}
+if(!S||!Array.isArray(S.cases))S={cases:[]};
+S.tests=S.tests||[];S.ui=S.ui||{scr:'home',id:null};S.prefs=S.prefs||{};S.prefs.contr=S.prefs.contr||[];S.prefs.lugar=S.prefs.lugar||[];
+S.cases.forEach(c=>{c.ev=c.ev||[];c.docs=c.docs||[];c.pruebas=c.pruebas||{};c.hist=c.hist||[];c.tipo=c.tipo||'descarga';if(c.lleg&&!c.fin&&c.demo&&c.estado==='pendiente'&&c.nombre)c.cerrado=true});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOk=true}catch(e){storeOk=false}}
+const C=id=>S.cases.find(c=>c.id===id);
+const active=()=>S.cases.find(c=>c.lleg&&!c.fin&&!c.cerrado);
+const nombre=c=>`${c.tipo==='carga'?'Carga':'Descarga'} en ${c.lugar||'lugar por indicar'}`;
+
+/* ---------- cálculo: art. 22 Ley 15/2009 ---------- */
+function calc(c){
+  const out={ok:false,min:0,total:0,filas:[],avisos:[],ini:null};
+  if(!c.lleg||!c.fin)return out;
+  let ini=new Date(c.lleg);const fin=new Date(c.fin);
+  if(c.cita){const ci=new Date(c.cita);if(ini<ci){ini=ci;out.avisos.push('Llegaste antes de la cita: se cuenta desde la hora de la cita.')}else if(ini-ci>15*60000)out.avisos.push('Llegaste más de 15 min tarde a la cita: pueden discutir desde cuándo se cuenta.')}
+  if(fin<=ini)return out;
+  out.ini=iso(ini);out.min=(fin-ini)/60000;out.ok=true;
+  if(out.min<=60)return out;
+  const pacto=+c.pacto||0;let rest=out.min-60,day=0;
+  while(rest>0){const blk=Math.min(rest,day===0?24*60-60:24*60);const h=Math.min(10,Math.ceil(blk/60));const base=2*IPREM_DIA*(day===0?1:day===1?1.25:1.5);const rate=Math.max(base,pacto);out.filas.push({d:day+1,min:blk,h,rate,imp:h*rate,cap:Math.ceil(blk/60)>10});rest-=blk;day++}
+  out.total=out.filas.reduce((a,f)=>a+f.imp,0);
+  if(pacto>2*IPREM_DIA)out.avisos.push(`Se aplica la tarifa pactada de ${eur(pacto)}/h: guarda el documento del pacto.`);
+  return out;
+}
+const docOf=c=>c.docs.find(d=>d.campos);
+function toDT(hm,day){if(!hm||!/^\d{1,2}:\d{2}$/.test(hm)||!day)return null;return `${day}T${hm.padStart(5,'0')}`}
+function docDay(c){const d=docOf(c),f=d?.campos?.fecha||'';if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(f)){const [dd,mm,yy]=f.split('/');return `${yy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`}return (c.lleg||c.fin||'').slice(0,10)}
+function conflicts(c){
+  const d=docOf(c),out=[];
+  if(d)[['lleg','llegada','Llegada'],['fin','fin','Fin']].forEach(([k,dk,l])=>{const v=d.campos[dk];if(!v||!c[k]||(c.res||{})[k])return;const dt=toDT(v,c[k].slice(0,10));if(dt&&Math.abs(new Date(dt)-new Date(c[k]))>15*60000)out.push({k,l,mine:c[k],doc:dt})});
+  if(c.sal&&c.fin&&c.sal<c.fin)out.push({k:'sal',l:'La salida es anterior al fin',txt:`Salida ${hhmm(c.sal)}, fin ${hhmm(c.fin)}. Corrige el fin abajo.`,only:true});
+  if(c.lleg&&c.fin&&c.fin<=c.lleg&&!out.length)out.push({k:'fin',l:'El fin no puede ser anterior ni igual a la llegada',txt:`Llegada ${full(c.lleg)}, fin ${full(c.fin)}. Pulsa «Cambiar» en la hora que esté mal.`,only:true});
+  return out;
+}
+const missing=c=>['lleg','fin'].filter(k=>!c[k]);
+function plazo(c){
+  const esp=(c.fin||c.lleg||'').slice(0,10);if(!esp)return null;
+  const a=new Date((c.fcon||esp)+'T12:00');a.setMonth(a.getMonth()+3);const b=new Date(esp+'T12:00');const st=a>b?a:b;st.setFullYear(st.getFullYear()+1);
+  return {fecha:iso(st).slice(0,10),supuesto:!c.fcon};
+}
+function estado(c){if(['enviado','disputa','cobrado'].includes(c.estado))return c.estado;const r=calc(c);return r.ok&&r.total>0&&!conflicts(c).length&&c.contratante?'listo':'pendiente'}
+
+/* ---------- navegación y medición ---------- */
+function go(scr,id){
+  S.ui={scr,id:id===undefined?S.ui.id:id};
+  const c=C(S.ui.id);
+  if(c&&SCRN[scr]&&scr!=='home'){const l=c.ev[c.ev.length-1];if(!l||l.s!==scr)c.ev.push({s:scr,t:Date.now()})}
+  save();render();window.scrollTo(0,0);
+}
+let tick=null;
+const VIEWS={};
+const RT={espera:1,foto:2,leyendo:2,revisar:2,importe:2,reclamacion:2},RTL=['Llegada','Fin','Reclamación lista'];
+function route(){const n=RT[S.ui.scr],el=$('#rt');if(!el)return;el.innerHTML=n===undefined?'':`<ol class="route top" style="--n:3">${RTL.map((l,i)=>`<li class="${i<n?'done':i===n?'now':''}"${i===n?' aria-current="step"':''}><i>${i<n?'✓':i+1}</i>${l}</li>`).join('')}</ol>`}
+function render(){
+  clearInterval(tick);
+  const v=S.ui.scr,c=C(S.ui.id);
+  if(['espera','foto','leyendo','revisar','importe','reclamacion','caso'].includes(v)&&!c){S.ui.scr='home'}
+  (VIEWS[S.ui.scr]||VIEWS.home)(c);
+  route();
+  if(!storeOk)$('#scr').insertAdjacentHTML('beforeend','<p class="msg warn">Este navegador no deja guardar el progreso: no cierres la página hasta terminar.</p>');
+}
+$('#b-home').onclick=()=>go('home',null);$('#b-list').onclick=()=>go('lista');$('#b-more').onclick=()=>go('mas');
+function remember(k,v){if(!v)return;const a=S.prefs[k];const i=a.indexOf(v);if(i>=0)a.splice(i,1);a.unshift(v);if(a.length>8)a.length=8}
+const newCase=(o)=>({id:uid(),tipo:'descarga',lleg:'',fin:'',cita:'',lugar:'',contratante:'',fcon:'',docs:[],pruebas:{llegada:true},hist:[],ev:[],tIni:Date.now(),estado:'pendiente',reclamado:0,cobrado:0,pilot:S.prefs.code||'',...o});
+
+/* ---------- 1. inicio ---------- */
+VIEWS.home=()=>{
+  const a=active();
+  if(a){S.ui={scr:'espera',id:a.id};save();return VIEWS.espera(a)}
+  const est=S.cases.filter(c=>['pendiente','listo'].includes(estado(c))).reduce((s,c)=>s+calc(c).total,0);
+  $('#scr').innerHTML=`<div class="hero"><button class="sign" id="b-lleg"><svg class="pic" viewBox="0 0 84 56" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="3"/><path d="M55 16h13.5c1 0 1.9.5 2.5 1.3l9.2 11.6c.5.6.8 1.4.8 2.2V38H55z"/><path d="M60 20h8.2l5.8 8H60z" fill="var(--blue)"/><g stroke="var(--blue)" stroke-width="3"><circle cx="14" cy="43" r="7"/><circle cx="31" cy="43" r="7"/><circle cx="68" cy="43" r="7"/></g></svg><span><b>Registrar<br>llegada</b><small>Púlsalo al llegar al muelle</small></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+  <div class="plate"><b>${2*IPREM_DIA} €</b><span>por cada hora de espera después de la primera. Lo marca la ley (art. 22, Ley 15/2009).</span></div>
+  <ol class="route" style="--n:3"><li><i>1</i>Llegas y pulsas</li><li><i>2</i>Terminas y pulsas</li><li><i>✓</i>Tu reclamación, lista</li></ol></div>
+  <div class="links">${S.cases.length?`<button class="link" id="l-list">Mis reclamaciones · ${eur(est)} pendiente</button>`:''}<button class="link" id="l-demo">Probar con un ejemplo</button><button class="link" id="l-past">Añadir una espera pasada</button><a class="link" href="ayuda.html" style="display:inline-flex;align-items:center">Cómo funciona</a></div>`;
+  $('#l-past').onclick=()=>{const c=newCase({lleg:'',hist:[{t:iso(new Date()),x:'Espera añadida a mano'}],manual:true});S.cases.unshift(c);track('rc_espera_manual');go('revisar',c.id)};
+  $('#b-lleg').onclick=()=>{const t=iso(new Date());const c=newCase({lleg:t,hist:[{t,x:'Llegada registrada'}]});S.cases.unshift(c);track('rc_llegada');go('espera',c.id)};
+  $('#l-list')&&($('#l-list').onclick=()=>go('lista'));
+  $('#l-demo').onclick=()=>{const l=iso(new Date(Date.now()-(4*60+40)*60000));const c=newCase({demo:true,lleg:l,lugar:'Plataforma Ficticia Norte, Zaragoza',hist:[{t:l,x:'Llegada registrada (ejemplo)'}]});S.cases.unshift(c);track('rc_llegada',{demo:1});go('espera',c.id);toast('Ejemplo ficticio: llegaste hace 4 h 40 min.')};
+};
+
+/* ---------- espera en curso ---------- */
+VIEWS.espera=c=>{
+  const upd=()=>{const t=$('#tm');if(!t)return;const m=Math.max(0,(Date.now()-new Date(c.lleg))/60000);
+    t.textContent=`${Math.floor(m/60)}:${pad(Math.floor(m%60))}`;
+    document.querySelectorAll('#trk u').forEach((u,i)=>u.style.setProperty('--p',(Math.max(0,Math.min(1,m/60-i))*100).toFixed(1)+'%'));
+    const e=$('#ern'),v=eur(calc({...c,fin:iso(new Date())}).total);if(e&&e.textContent!==v){const first=!e.textContent;e.textContent=v;if(!first){e.classList.add('bump');setTimeout(()=>e.classList.remove('bump'),420)}}
+    const g=$('#rg');if(g&&m>=60&&!g.classList.contains('over')){g.classList.add('over');const pl=$('#pl');if(pl)pl.textContent='Ya cuenta para cobrar'}};
+  const over=(Date.now()-new Date(c.lleg))/60000>60;
+  $('#scr').innerHTML=`<div class="taco${over?' over':''}" id="rg"><div class="hd"><span>Desde las ${hhmm(c.lleg)}${c.demo?' · ejemplo ficticio':''}</span><span class="pill" id="pl">${over?'Ya cuenta para cobrar':'Primera hora sin cobro'}</span></div>
+  <div class="timer" aria-label="Tiempo de espera"><span id="tm">0:00</span><small>h</small></div>
+  <div class="earn"><b id="ern"></b><span>a reclamar si terminas ahora</span></div>
+  <div class="track" id="trk" aria-hidden="true">${'<u></u>'.repeat(11)}</div>
+  <div class="tk" aria-hidden="true"><span>1.ª hora, no cuenta</span><span>+${2*IPREM_DIA} € cada hora</span></div></div>
+  <div class="hero"><button class="primary big stop" id="b-fin">Finalizar espera</button></div>
+  <div class="box"><div class="f"><label class="k" for="i-lugar">Lugar</label><span class="src">opcional, ahora o después</span><input id="i-lugar" list="dl-lugar" value="${esc(c.lugar)}" placeholder="Almacén y población" autocomplete="off"></div></div>
+  <datalist id="dl-lugar">${S.prefs.lugar.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div class="links"><button class="link" id="b-geo">${c.geo?'Ubicación guardada':'Añadir mi ubicación'}</button><button class="link" id="b-cancel">Descartar esta espera</button></div><p class="note" id="geo" role="status" style="text-align:center"></p>`;
+  requestAnimationFrame(upd);tick=setInterval(upd,15000);
+  $('#i-lugar').onchange=e=>{c.lugar=e.target.value.trim();remember('lugar',c.lugar);save()};
+  $('#b-fin').onclick=()=>{c.fin=iso(new Date());c.hist.push({t:c.fin,x:`Fin de la ${c.tipo} registrado`});track('rc_fin');go('importe')};
+  $('#b-geo').onclick=()=>locate(c);
+  $('#b-cancel').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Pulsa otra vez para descartarla';return}S.cases=S.cases.filter(x=>x!==c);go('home',null)};
+};
+function locate(c){
+  const m=$('#geo');m.textContent='Pidiendo permiso…';
+  const fail=()=>{m.textContent='Sin permiso de ubicación. Sigue sin ella: tu registro está guardado.';c.geoFail=true;save()};
+  if(!navigator.geolocation)return fail();
+  try{navigator.geolocation.getCurrentPosition(p=>{c.geo={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),prec:Math.round(p.coords.accuracy)};c.pruebas.gps=true;save();m.textContent=`Ubicación guardada (±${c.geo.prec} m).`},fail,{timeout:8000})}catch(e){fail()}
+}
+
+/* ---------- 2. foto del albarán ---------- */
+VIEWS.foto=c=>{
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Fin a las ${hhmm(c.fin)}</h1><p class="lead">Espera de ${dur(Math.max(0,(new Date(c.fin)-new Date(c.lleg))/60000))}. Una foto del albarán ahorra escribir datos.</p>
+  <div class="hero"><button class="primary" id="b-cam">Hacer foto del albarán</button>
+  <button class="sec" id="b-ej">Usar albarán de ejemplo (ficticio)</button></div>
+  <div class="links"><button class="link" id="b-skip">Seguir sin foto</button><button class="link" id="b-later">Terminar más tarde</button></div>
+  ${CFG.piloto?'<p class="note" style="text-align:center">Versión piloto: usa el albarán de ejemplo o tapa los datos personales antes de hacer la foto.</p>':''}`;
+  $('#b-cam').onclick=()=>{$('#foto').value='';$('#foto').click()};
+  $('#b-ej').onclick=async()=>{const A=albFor(c);c.albVals=A.vals;const {blob,url}=await svgPng(A.svg);c.docs=[{nombre:'Albarán de ejemplo (ficticio)',img:url,demo:true}];track('rc_albaran_ejemplo');c.aborted=false;go('leyendo');readDoc(c,blob)};
+  $('#b-skip').onclick=()=>go('revisar');
+  $('#b-later').onclick=()=>{toast('Guardado en Mis reclamaciones.');go('home',null)};
+};
+$('#foto').onchange=e=>{
+  const f=e.target.files[0],c=C(S.ui.id);if(!f||!c)return;
+  shrink(f).then(({url,blob})=>{c.docs=[{nombre:'Foto del albarán',img:url}];c.pruebas.foto=true;c.aborted=false;
+    track('rc_foto');
+    if(useLocal()||S.prefs.iaFotos){go('leyendo');readDoc(c,blob)}else{c.docs[0].campos={};c.docs[0].st='Foto guardada. Completa lo que falte. Para que se lea sola, activa la lectura en Ajustes.';go('revisar')}});
+};
+function shrink(f){return new Promise(res=>{const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const url=cv.toDataURL('image/jpeg',.72);cv.toBlob(b=>res({url,blob:b||f}),'image/jpeg',.72)};im.onerror=()=>res({url:null,blob:f});im.src=rd.result};rd.onerror=()=>res({url:null,blob:f});rd.readAsDataURL(f)})}
+const ALB=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380" font-family="Arial, sans-serif"><rect width="600" height="380" fill="#fff"/><rect x="10" y="10" width="580" height="360" fill="none" stroke="#333" stroke-width="2"/><text x="30" y="50" font-size="24" font-weight="bold" fill="#111">ALBARÁN DE ENTREGA · DOCUMENTO FICTICIO</text><text x="30" y="82" font-size="16" fill="#333">Plataforma Ficticia Norte · Muelle 7</text><text x="30" y="122" font-size="18" fill="#111">Fecha: 10/12/2026</text><text x="30" y="154" font-size="18" fill="#111">Cita asignada: 07:00</text><text x="30" y="186" font-size="18" fill="#111">Entrada del vehículo: 06:50</text><text x="30" y="218" font-size="18" fill="#111">Fin de descarga: 11:40</text><text x="30" y="250" font-size="18" fill="#111">Ordenante: Transportes Ejemplo Norte, S.L.</text><text x="30" y="282" font-size="18" fill="#111">Bultos: 26 palés · Recibido conforme</text><g transform="rotate(-12 470 250)"><rect x="390" y="210" width="170" height="80" rx="8" fill="none" stroke="#b00" stroke-width="3"/><text x="405" y="245" font-size="18" fill="#b00" font-weight="bold">RECIBIDO</text><text x="405" y="272" font-size="16" fill="#b00">11:40 · Muelle 7</text></g><text x="30" y="345" font-size="14" fill="#666">Firma del receptor: ______________</text></svg>`;
+function albFor(c){
+  const base=c.demo&&c.lleg?new Date(c.lleg):new Date('2026-12-10T06:50');
+  const fin=c.demo&&c.fin?new Date(c.fin):new Date('2026-12-10T11:40');
+  const cita=new Date(base.getTime()+10*60000);cita.setMinutes(Math.ceil(cita.getMinutes()/5)*5,0,0);
+  const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const vals={fecha:`${pad(base.getDate())}/${pad(base.getMonth()+1)}/${base.getFullYear()}`,cita:hm(cita),llegada:hm(base),fin:hm(fin),ordenante:'Transportes Ejemplo Norte, S.L.',importe:''};
+  const svg=ALB.replace('10/12/2026',vals.fecha).replace('Cita asignada: 07:00','Cita asignada: '+vals.cita).replace('vehículo: 06:50','vehículo: '+vals.llegada).replace('descarga: 11:40','descarga: '+vals.fin).replace('11:40 · Muelle',vals.fin+' · Muelle');
+  return {vals,svg};
+}
+
+function svgPng(svg){return new Promise(res=>{const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=1200;cv.height=760;cv.getContext('2d').drawImage(im,0,0,1200,760);const x=cv.getContext('2d');x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,1200,760);cv.toBlob(b=>res({blob:b,url:cv.toDataURL('image/jpeg',.8)}),'image/png')};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+
+/* ---------- 3. lectura con IA ---------- */
+VIEWS.leyendo=c=>{
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Leyendo el albarán…</h1><p class="lead">Suele tardar unos segundos. Puedes seguir a mano sin esperar: no se pierde nada.</p>${c.docs[0]?.img?`<img class="docimg" src="${c.docs[0].img}" alt="Albarán">`:''}<button class="sec" id="b-man">Seguir a mano</button>`;
+  $('#b-man').onclick=()=>{c.aborted=true;const d=c.docs[0];if(d&&!d.campos){d.campos={};d.st='Lectura cancelada: completa lo que falte.'}go('revisar')};
+};
+let SAMPLE;
+async function readDoc(c,blob){
+  const d=c.docs[0];
+  const done=(campos,st,kind)=>{if(c.aborted)return;d.campos=campos;d.st=st;d.kind=kind;applyDoc(c);c.ev.push({s:'ia-'+kind,t:Date.now()});track('rc_lectura',{resultado:kind,modo:useLocal()?'dispositivo':'ia'});save();if(S.ui.scr==='leyendo'&&S.ui.id===c.id)go('revisar')};
+  const demoVals=c.albVals||albFor(c).vals;
+  const fb=why=>done(d.demo?demoVals:{},why+(d.demo?' Se cargan los datos del albarán de ejemplo para que los confirmes.':' Completa lo que falte.'),'fallo');
+  if(useLocal()){
+    try{const k=await ocrLocal(blob);const n=['cita','llegada','fin','ordenante'].filter(x=>k[x]).length;
+      if(!n)return fb('No se pudo leer el documento en este móvil.');
+      return done(k,`Leído en este móvil (${n} de 4 datos). Revísalos: tú confirmas.`,'ok')}
+    catch(e){return fb('La lectura en este móvil no está disponible ahora.')}
+  }
+  try{SAMPLE=SAMPLE||await claude.use('sample')}catch(e){SAMPLE=null}
+  if(!SAMPLE)return fb('La IA no está disponible aquí.');
+  try{
+    const lim=await SAMPLE.limits().catch(()=>null);
+    if(lim&&lim.images===false)return fb('La IA no puede leer imágenes aquí.');
+    const r=await SAMPLE.json('Lees albaranes, cartas de porte y órdenes de carga del transporte por carretera en España. Devuelve SOLO un objeto JSON con estas claves: fecha (dd/mm/aaaa), cita (HH:MM, hora de cita asignada), llegada (HH:MM, entrada o llegada del vehículo), fin (HH:MM, fin de carga o descarga, o la hora del sello de recibido), ordenante (empresa que encarga o contrata el transporte, si aparece), importe (precio del porte en euros como número, o cadena vacía). Usa cadena vacía para lo que no aparezca. No inventes datos.',{images:[blob],modelTier:'quick'});
+    const k={};['fecha','cita','llegada','fin','ordenante','importe'].forEach(x=>k[x]=String(r?.[x]??'').trim());
+    done(k,'Datos leídos por la IA. Revísalos: tú confirmas.','ok');
+  }catch(e){fb(e?.code==='not_granted'?'No diste permiso a la IA.':e?.code==='rate_limited'?'La IA está ocupada.':'La IA no pudo leerlo.')}
+}
+/* lectura en el dispositivo: Tesseract.js (la imagen no sale del móvil) */
+const useLocal=()=>!IN_CLAUDE||!!S.prefs.local;
+let TESS=null;
+function loadTess(){return TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;ko(new Error('carga'))};document.head.appendChild(s)}))}
+async function ocrLocal(blob){
+  const T=await loadTess();
+  const r=await Promise.race([T.recognize(blob,'spa'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('tiempo')),45000))]);
+  return parseAlb(r?.data?.text||'');
+}
+function parseAlb(txt){
+  const L=txt.split(/\n+/).map(s=>s.trim()).filter(Boolean);const k={fecha:'',cita:'',llegada:'',fin:'',ordenante:'',importe:''};
+  const hm=s=>{const m=s.match(/\b([01]?\d|2[0-3])[:.h]([0-5]\d)\b/);return m?`${m[1].padStart(2,'0')}:${m[2]}`:''};
+  const f=txt.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/);if(f){const y=f[3].length===2?'20'+f[3]:f[3];k.fecha=`${f[1].padStart(2,'0')}/${f[2].padStart(2,'0')}/${y}`}
+  for(const l of L){const n=l.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    if(!k.cita&&/\bcita|turno|hora (asignada|prevista)/.test(n))k.cita=hm(l);
+    else if(!k.llegada&&/llegada|entrada|presentacion|acceso/.test(n))k.llegada=hm(l);
+    else if(!k.fin&&/fin (de )?(la )?(des)?carga|finaliz|terminad|recibido|salida/.test(n))k.fin=hm(l);
+    if(!k.ordenante&&/ordenante|cargador|contratante|remitente|cliente/.test(n)){const v=l.split(/[:]/).slice(1).join(':').trim();if(v.length>2)k.ordenante=v}}
+  return k;
+}
+/* rellena lo que falte con el documento sin pisar tu registro */
+function applyDoc(c){
+  const d=docOf(c);if(!d)return;const k=d.campos,day=docDay(c);c.src=c.src||{};
+  const near=!c.lleg||Math.abs(new Date(day+'T12:00')-new Date(c.lleg.slice(0,10)+'T12:00'))<=864e5;
+  if(!c.cita&&k.cita&&near){c.cita=toDT(k.cita,day);c.src.cita='albarán'}
+  if(!near)d.st=(d.st||'')+' La fecha del albarán no es la de tu espera: revisa que sea el documento correcto.';
+  if(!c.lleg&&k.llegada){c.lleg=toDT(k.llegada,day);c.src.lleg='albarán'}
+  if(!c.fin&&k.fin){c.fin=toDT(k.fin,day);c.src.fin='albarán'}
+  if(!c.contratante&&k.ordenante){c.contratante=k.ordenante;c.src.contratante='albarán'}
+  if(k.fin)c.pruebas.finDoc=true;if(k.cita)c.pruebas.cita=true;
+}
+
+/* ---------- 4. revisar todo junto ---------- */
+VIEWS.revisar=c=>{
+  const d=docOf(c),cf=conflicts(c);
+  const src=k=>(c.src||{})[k]||(c[k]?(k==='lleg'||k==='fin'?'tu registro':'tú'):'');
+  const agree=k=>{if(!d||!c[k]||src(k)!=='tu registro')return '';const v=d.campos[k==='lleg'?'llegada':'fin'];const dt=toDT(v,c[k].slice(0,10));if(!dt)return '';return Math.abs(new Date(dt)-new Date(c[k]))<=15*60000?' · coincide con el albarán':(c.res||{})[k]==='mine'?' · elegida frente al albarán':''};
+  const row=(key,label,type,req)=>{const val=c[key],miss=req&&!val;const show=miss||c.edit===key;
+    return `<div class="f${miss?' miss':''}"><label class="k" for="e-${key}">${label}${miss?' · falta':''}</label><span class="src">${esc(src(key)+agree(key))}</span>${show?`<input id="e-${key}" type="${type}" value="${esc(val||'')}" ${type==='text'?`autocomplete="off" list="dl-${key}"`:''}>`:`<span class="v">${esc(type==='datetime-local'?full(val):val||'—')}</span><button class="link" data-ed="${key}" style="justify-self:end">Cambiar</button>`}</div>`};
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Revisa y confirma</h1>
+  ${d?.st?`<p class="msg ${d.kind==='ok'?'ok':'warn'}" role="status">${esc(d.st)}</p>`:''}
+  ${cf.map((x,i)=>x.only?`<div class="conf"><b>${x.l}</b><p class="note">${x.txt}</p></div>`:`<div class="conf"><b>${x.l}: las horas no coinciden</b><p class="note" style="margin:4px 0 0">Elige la que puedas probar, o cámbiala abajo.</p><div class="pick"><button data-cf="${i}" data-w="mine"><span class="note">Tu registro</span><b>${hhmm(x.mine)}</b></button><button data-cf="${i}" data-w="doc"><span class="note">Albarán</span><b>${hhmm(x.doc)}</b></button></div></div>`).join('')}
+  <div class="box">${row('lleg','Llegada','datetime-local',true)}${row('fin',`Fin de la ${c.tipo}`,'datetime-local',true)}${row('cita','Cita, si la había','datetime-local')}${row('lugar','Lugar','text')}${row('contratante','Quién te contrató','text')}</div>
+  <datalist id="dl-contratante">${S.prefs.contr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="dl-lugar">${S.prefs.lugar.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <button class="primary sticky" id="b-ok" ${missing(c).length||cf.length?'disabled':''}>${missing(c).length?'Faltan horas':cf.length?'Resuelve la diferencia':'Confirmar y ver importe'}</button>
+  ${d?.img?`<details><summary>Ver la foto</summary><img class="docimg" src="${d.img}" alt="Documento"></details>`:''}
+  <div class="links" style="margin-top:8px">${!d?'<button class="link" id="b-addfoto">Añadir foto del albarán</button>':''}<button class="link" id="b-tipo">Es una ${c.tipo==='carga'?'descarga':'carga'}</button></div>`;
+  const commit=()=>{document.querySelectorAll('#scr input[id^=e-]').forEach(i=>{const k=i.id.slice(2),v=i.value.trim();if(v!==(c[k]||'')){c[k]=v;if(c.src)delete c.src[k];if(c.res)delete c.res[k]}if(k==='contratante')remember('contr',v);if(k==='lugar')remember('lugar',v)});c.edit=null;save()};
+  document.querySelectorAll('#scr input[id^=e-]').forEach(i=>i.onchange=()=>{commit();VIEWS.revisar(c)});
+  document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{commit();c.edit=b.dataset.ed;VIEWS.revisar(c);$('#e-'+c.edit)?.focus()});
+  document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{commit();const x=cf[+b.dataset.cf];if(b.dataset.w==='doc'){c[x.k]=x.doc;c.src={...c.src,[x.k]:'albarán'}}c.res={...c.res,[x.k]:b.dataset.w};c.hist.push({t:iso(new Date()),x:`${x.l}: elegida la hora ${b.dataset.w==='doc'?'del albarán':'de tu registro'} (${hhmm(b.dataset.w==='doc'?x.doc:x.mine)})`});save();VIEWS.revisar(c)});
+  $('#b-ok').onclick=()=>{commit();if(missing(c).length||conflicts(c).length)return VIEWS.revisar(c);if(d)d.ok=true;c.hist.push({t:iso(new Date()),x:'Datos confirmados'});track('rc_confirmado');go('importe')};
+  $('#b-addfoto')&&($('#b-addfoto').onclick=()=>{$('#foto').value='';$('#foto').click()});
+  $('#b-tipo').onclick=()=>{commit();c.tipo=c.tipo==='carga'?'descarga':'carga';save();VIEWS.revisar(c)};
+};
+
+/* ---------- 5. importe ---------- */
+VIEWS.importe=c=>{
+  const r=calc(c);
+  if(!r.ok){$('#scr').innerHTML=`<h1 style="margin-top:8px">No se puede calcular</h1><p class="lead">El fin es anterior a la llegada o a la cita.</p><button class="primary" id="b-b">Revisar datos</button>`;$('#b-b').onclick=()=>go('revisar');return}
+  if(r.total<=0){c.cerrado=true;save();$('#scr').innerHTML=`<h1 style="margin-top:8px">Sin indemnización</h1><p class="lead">La espera fue de ${dur(r.min)}: no supera la primera hora, que la ley no cuenta.</p><div class="hero"><button class="primary" id="b-h">Volver al inicio</button></div>`;$('#b-h').onclick=()=>go('home',null);return}
+  $('#scr').innerHTML=`<p class="note" style="margin-top:12px">Importe estimado</p><div class="amount">${eur(r.total)}</div>
+  <p class="lead">Espera de ${dur(r.min)}${r.ini!==c.lleg?' desde la cita':''}. La primera hora no cuenta; cada hora o fracción siguiente vale ${eur(Math.max(2*IPREM_DIA,+c.pacto||0))}.</p>
+  ${r.avisos.map(a=>`<p class="msg warn">${a}</p>`).join('')}
+  <p class="msg ok">Tu reclamación está lista: cálculo, cronología y carta en un PDF. Revísala antes de enviarla; CronoTaco no envía nada por ti.</p>
+  <div style="display:grid;gap:10px;margin-bottom:6px"><button class="primary" id="b-dl">Descargar reclamación (PDF)</button><button class="sec" id="b-rec">Revisar la carta y enviarla</button></div>
+  <p class="note" id="dl-msg" role="status"></p>
+  <details><summary>Ver el cálculo</summary>${tablaCalc(r)}</details>
+  <div class="links">${docOf(c)?'':'<button class="link" id="b-foto">Añadir foto del albarán</button>'}<button class="link" id="b-rev">Corregir datos</button><button class="link" id="b-lat">Más tarde</button></div>`;
+  $('#b-dl').onclick=()=>{if(!c.letterEdited)c.letter=carta(c,r);track('rc_preparar',{importe:Math.round(r.total),via:'directo'});download(c,r)};
+  $('#b-rec').onclick=()=>{track('rc_preparar',{importe:Math.round(r.total)});go('reclamacion')};$('#b-rev').onclick=()=>go('revisar');$('#b-lat').onclick=()=>go('home',null);
+  $('#b-foto')&&($('#b-foto').onclick=()=>go('foto'));
+};
+const tablaCalc=r=>`<div class="scroll"><table><thead><tr><th>Tramo</th><th class="n">Tiempo</th><th class="n">Horas</th><th class="n">Tarifa</th><th class="n">Importe</th></tr></thead><tbody>${r.filas.map(f=>`<tr><td>Día ${f.d}</td><td class="n">${dur(f.min)}</td><td class="n">${f.h}${f.cap?' (máx.)':''}</td><td class="n">${eur(f.rate)}</td><td class="n">${eur(f.imp)}</td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="n"><b>${eur(r.total)}</b></td></tr></tbody></table></div><p class="note">Art. 22.3 de la Ley 15/2009: 2 × IPREM/día por hora o fracción, sin la primera hora, máximo 10 h al día; +25 % el segundo día y +50 % desde el tercero. ${IPREM_TXT}. Los supuestos están en Ajustes.</p>`;
+
+/* ---------- 6. reclamación y expediente ---------- */
+function carta(c,r){
+  return `${c.contratante||'[Empresa que te contrató]'}
+
+Asunto: Reclamación de indemnización por paralización del vehículo
+
+${new Date().toLocaleDateString('es-ES')}
+
+Muy señores míos:
+
+El ${dmy(c.lleg)} realicé para ustedes un transporte con ${c.tipo} en ${c.lugar||'[lugar]'}. Puse el vehículo a disposición a las ${hhmm(r.ini||c.lleg)}${c.cita?` (cita asignada a las ${hhmm(c.cita)})`:''} y la ${c.tipo} no concluyó hasta las ${hhmm(c.fin)}: una espera de ${dur(r.min)} por causas que no me son imputables.
+
+Conforme al artículo 22 de la Ley 15/2009, del contrato de transporte terrestre de mercancías, la paralización de más de una hora da derecho a una indemnización equivalente a dos veces el IPREM/día por cada hora o fracción, sin contar la primera hora. El importe asciende a ${eur(r.total)}, según el desglose adjunto.
+
+Les ruego que abonen esta cantidad en un plazo de 15 días. Adjunto la cronología y las pruebas.
+
+Si no recibo respuesta, podré acudir a la Junta Arbitral del Transporte competente, cuya intervención se presume aceptada en controversias de hasta 15.000 euros (art. 38 de la Ley 16/1987).
+
+Atentamente,
+[Tu nombre o el de tu empresa · NIF]`;
+}
+VIEWS.reclamacion=c=>{
+  const r=calc(c);
+  if(!c.contratante){
+    $('#scr').innerHTML=`<h1 style="margin-top:8px">¿A quién se lo reclamas?</h1><p class="lead">A la empresa que te contrató el porte. Puede ser una agencia, no el almacén.</p>
+    <div class="fld"><input id="i-c" list="dl-c" autocomplete="off" placeholder="Nombre de la empresa" aria-label="Empresa que te contrató"></div><datalist id="dl-c">${S.prefs.contr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="hero"><button class="primary" id="b-c">Continuar</button></div>`;
+    $('#b-c').onclick=()=>{const v=$('#i-c').value.trim();if(!v){$('#i-c').focus();return}c.contratante=v;remember('contr',v);save();VIEWS.reclamacion(c)};return;
+  }
+  if(!c.letterEdited)c.letter=carta(c,r);
+  const pl=plazo(c);save();
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Reclamación lista para revisar</h1>
+  <div class="kp r"><div><span class="note">Importe</span><b>${eur(r.total)}</b></div><div class="wide"><span class="note">Se reclama a</span><b style="font-size:15px">${esc(c.contratante)}</b></div><div><span class="note">Antes de</span><b>${pl?dmy(pl.fecha):'—'}</b></div></div>
+  <div style="display:grid;gap:10px;margin-bottom:14px"><button class="primary" id="b-dl">Descargar expediente (PDF)</button>${canShare()?'<button class="sec" id="b-sh">Enviar por WhatsApp o correo</button>':''}</div>
+  <p class="note" id="dl-msg" role="status"></p>
+  ${pl?.supuesto?`<div class="msg warn" id="fcbox">Plazo calculado con la fecha de la espera. Si el encargo fue antes, acaba antes. <button class="link" id="b-fc">Añadir la fecha del encargo</button></div>`:''}
+  <details${c.letterEdited?' open':''}><summary>Ver o cambiar la carta</summary>
+  <label class="note" for="t-l">CronoTaco no envía nada: tú decides cuándo mandarla. Los cambios entran en el PDF.</label>
+  <textarea class="letter" id="t-l">${esc(c.letter)}</textarea></details>
+  <div class="links"><button class="link" id="b-cp">Copiar la reclamación</button><button class="link" id="b-ver">Ver expediente aquí</button><button class="link" id="b-env">Ya lo he enviado</button></div>
+  <div id="inpage"></div>`;
+  $('#t-l').oninput=e=>{c.letter=e.target.value;c.letterEdited=true;save()};
+  $('#b-fc')&&($('#b-fc').onclick=()=>{$('#fcbox').innerHTML=`<label class="note" for="i-fc">Fecha del encargo</label><input id="i-fc" type="date" style="width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)"><button class="sec" id="b-fcs" style="margin-top:8px">Guardar</button>`;$('#b-fcs').onclick=()=>{c.fcon=$('#i-fc').value;save();VIEWS.reclamacion(c)}});
+  $('#b-dl').onclick=()=>download(c,r);$('#b-sh')&&($('#b-sh').onclick=()=>shareExp(c,r));
+  $('#b-cp').onclick=async()=>{try{await navigator.clipboard.writeText(c.letter);toast('Reclamación copiada.')}catch(e){$('#t-l').select();toast('Selecciona el texto y cópialo.')}};
+  $('#b-ver').onclick=()=>{$('#inpage').innerHTML=`<div class="box" style="padding:12px 16px;margin-top:12px">${expBody(c,r,false)}</div>`;$('#inpage').scrollIntoView()};
+  $('#b-env').onclick=()=>{c.estado='enviado';c.reclamado=c.reclamado||r.total;c.rem=c.rem||iso(new Date(Date.now()+15*864e5)).slice(0,10);c.hist.push({t:iso(new Date()),x:'Marcado como enviado'});save();toast('Marcado como enviado. Recordatorio en 15 días.');go('caso')};
+};
+function expBody(c,r,file){
+  const pl=plazo(c),d=docOf(c);
+  const tl=[[c.cita,'Cita asignada'],[c.lleg,'Llegada y puesta a disposición'],[r.ini&&r.ini!==c.lleg&&r.ini!==c.cita?r.ini:null,'Inicio del cómputo'],[c.fin,`Fin de la ${c.tipo}`],[c.sal,'Salida']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]));
+  return `<h2>Datos</h2><p>Operación: ${esc(nombre(c))}<br>Contratante: ${esc(c.contratante)}<br>Fecha del encargo: ${c.fcon?dmy(c.fcon):'no indicada'}</p>
+  <h2>Cronología</h2><ul>${tl.map(([t,x])=>`<li><b>${full(t)}</b> · ${x}</li>`).join('')}</ul>
+  <h2>Importe orientativo: ${eur(r.total)}</h2>${tablaCalc(r)}
+  <h2>Pruebas</h2><ul><li>Llegada y fin registrados en CronoTaco con la hora del teléfono</li>${c.geo?`<li>Ubicación: ${c.geo.lat}, ${c.geo.lon} (±${c.geo.prec} m)</li>`:''}${d?`<li>${esc(d.nombre)}${d.ok?', datos confirmados por el transportista':''}: ${['fecha','cita','llegada','fin','ordenante'].filter(k=>d.campos?.[k]).map(k=>`${k} ${esc(d.campos[k])}`).join(' · ')}</li>`:'<li>Sin foto del albarán: conviene adjuntar el albarán sellado</li>'}${c.hist.filter(h=>/elegida/.test(h.x)).map(h=>`<li>${esc(h.x)}</li>`).join('')}</ul>
+  ${file&&d?.img?`<img src="${d.img}" alt="Documento" style="max-width:100%;border:1px solid #ccc">`:''}
+  <h2>Plazo</h2><p>${pl?`Reclamar antes del ${dmy(pl.fecha)} (art. 79 Ley 15/2009: un año desde que pasan tres meses del encargo, o desde la espera si es posterior). La reclamación por escrito suspende el plazo.${pl.supuesto?' Calculado sin fecha de encargo: si el encargo fue antes, el plazo acaba antes.':''}`:'—'}</p>`;
+}
+function dataJpeg(url){try{if(!url||!url.startsWith('data:image/jpeg'))return null;const b=atob(url.split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}catch(e){return null}}
+function expBlocks(c,r){
+  const pl=plazo(c),d=docOf(c);
+  const tl=[[c.cita,'Cita asignada'],[c.lleg,'Llegada y puesta a disposición'],[r.ini&&r.ini!==c.lleg&&r.ini!==c.cita?r.ini:null,'Inicio del cómputo'],[c.fin,`Fin de la ${c.tipo}`],[c.sal,'Salida del recinto']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const B=[{t:'h1',x:'Expediente de reclamación por paralización del vehículo'},
+    {t:'small',x:`Generado con CronoTaco el ${new Date().toLocaleString('es-ES')}.${c.demo?' CASO FICTICIO DE EJEMPLO.':''} Documento orientativo para revisar antes de enviar; no es asesoramiento jurídico.`},
+    {t:'gap',h:8},{t:'box',x:`Importe reclamado: ${eur(r.total)}   ·   Espera computable: ${dur(r.min)}   ·   Reclamar antes del ${pl?dmy(pl.fecha):'—'}`},
+    {t:'h2',x:'1. Datos de la operación'},
+    {t:'table',widths:[.32,.68],rows:[['Operación',nombre(c)],['Reclamado a (quien contrató el porte)',c.contratante||'—'],['Fecha del encargo',c.fcon?dmy(c.fcon):'No indicada'],['Transportista','[Nombre o razón social · NIF]']]},
+    {t:'h2',x:'2. Cronología'},
+    {t:'table',head:true,widths:[.3,.7],rows:[['Fecha y hora','Hecho'],...tl.map(([x,l])=>[full(x),l])]},
+    {t:'h2',x:'3. Cálculo (art. 22.3 de la Ley 15/2009)'},
+    {t:'table',head:true,widths:[.16,.22,.16,.22,.24],align:['l','r','r','r','r'],rows:[['Tramo','Tiempo','Horas','Tarifa/h','Importe'],...r.filas.map(f=>[`Día ${f.d}`,dur(f.min),String(f.h)+(f.cap?' (máx.)':''),eur(f.rate),eur(f.imp)]),{bold:true,cells:['Total','','','',eur(r.total)]}]},
+    {t:'small',x:`2 × IPREM/día (20 €) = 40 € por hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día; +25 % el segundo día y +50 % desde el tercero, salvo pacto escrito superior.${r.avisos.length?' Notas: '+r.avisos.join(' '):''}`},
+    {t:'h2',x:'4. Pruebas'},
+    {t:'li',x:'Llegada y fin registrados en el momento con la hora del teléfono (CronoTaco).'}];
+  if(c.geo)B.push({t:'li',x:`Ubicación al registrar: ${c.geo.lat}, ${c.geo.lon} (precisión ±${c.geo.prec} m).`});
+  if(d)B.push({t:'li',x:`${d.nombre}${d.ok?', datos confirmados por el transportista':''}: ${['fecha','cita','llegada','fin','ordenante'].filter(k=>d.campos?.[k]).map(k=>`${k} ${d.campos[k]}`).join(' · ').replace(/\.$/,'')||'sin datos leídos'}.`});
+  else B.push({t:'li',x:'Sin foto del albarán: adjunta el albarán o la carta de porte sellados.'});
+  c.hist.filter(h=>/elegida/.test(h.x)).forEach(h=>B.push({t:'li',x:h.x+'.'}));
+  B.push({t:'h2',x:'5. Plazo'},{t:'p',x:pl?`Reclamar antes del ${dmy(pl.fecha)}. Art. 79 de la Ley 15/2009: prescribe al año, contado desde que pasan tres meses de la celebración del contrato o desde que pudo reclamarse, si es posterior. La reclamación por escrito suspende el plazo.${pl.supuesto?' Calculado sin fecha de encargo: si el encargo fue anterior, el plazo acaba antes.':''}`:'—'});
+  B.push({t:'h2',x:'6. Borrador de reclamación'},{t:'pre',x:c.letter||carta(c,r)});
+  const jp=d&&dataJpeg(d.img);if(jp)B.push({t:'page'},{t:'h2',x:'Anexo · '+d.nombre},{t:'img',jpeg:jp});
+  return B;
+}
+function expPdf(c,r){return new Blob([RCPDF.build(expBlocks(c,r),{title:'Expediente de espera · '+nombre(c),footer:'CronoTaco · Expediente de paralización'+(c.demo?' · ejemplo ficticio':'')})],{type:'application/pdf'})}
+const expName=c=>`expediente-espera-${(c.fin||c.lleg||'').slice(0,10)||'sin-fecha'}.pdf`;
+const canShare=()=>{try{return !IN_CLAUDE&&!!navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.pdf',{type:'application/pdf'})]})}catch(e){return false}};
+function markExp(c,ok,how){if(ok)c.tExp=c.tExp||Date.now();c.ev.push({s:ok?'descargado':'sin-descarga',t:Date.now()});c.hist.push({t:iso(new Date()),x:ok?`Expediente ${how}`:'Descarga no completada'});if(ok&&!['enviado','disputa','cobrado'].includes(c.estado))c.estado='listo';if(ok)track('rc_expediente',{via:how});save()}
+async function download(c,r){
+  const m=$('#dl-msg');m.textContent='Preparando el PDF…';
+  let blob;try{blob=expPdf(c,r)}catch(e){m.textContent='No se pudo crear el PDF. Usa «Ver expediente aquí» o copia la reclamación.';markExp(c,false);return}
+  if(!IN_CLAUDE){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=expName(c);document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);m.textContent='PDF descargado. Lo tienes en Descargas.';markExp(c,true,'descargado')}catch(e){m.textContent='No se pudo descargar. Usa «Ver expediente aquí».';markExp(c,false)}return}
+  let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+  if(!dl){m.textContent='La descarga no está disponible en esta vista. Usa «Ver expediente aquí» o copia la reclamación.';markExp(c,false);return}
+  try{await dl.save({filename:expName(c),data:blob});m.textContent='PDF descargado. Ábrelo para revisarlo antes de enviarlo.';markExp(c,true,'descargado')}
+  catch(e){m.textContent=(e?.code==='declined'||e?.code==='not_granted'?'Descarga cancelada.':'No se pudo descargar.')+' Tu expediente sigue aquí: vuelve a intentarlo, míralo en «Ver expediente aquí» o copia la reclamación.';markExp(c,false)}
+}
+async function shareExp(c,r){
+  const m=$('#dl-msg');
+  try{const f=new File([expPdf(c,r)],expName(c),{type:'application/pdf'});await navigator.share({files:[f],title:'Reclamación por paralización',text:`Reclamación de ${eur(r.total)} por paralización del vehículo.`});markExp(c,true,'compartido')}
+  catch(e){if(e?.name!=='AbortError')m.textContent='No se pudo compartir. Descarga el PDF y envíalo desde Descargas.'}
+}
+
+/* ---------- lista y detalle ---------- */
+VIEWS.lista=()=>{
+  const est=S.cases.filter(c=>c.fin&&['pendiente','listo'].includes(estado(c))).reduce((a,c)=>a+calc(c).total,0),rec=S.cases.reduce((a,c)=>a+(+c.reclamado||0),0),cob=S.cases.reduce((a,c)=>a+(+c.cobrado||0),0);
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Mis reclamaciones</h1><div class="kp"><div><span class="note">Estimado</span><b>${eur(est)}</b></div><div><span class="note">Reclamado</span><b>${eur(rec)}</b></div><div><span class="note">Cobrado</span><b>${eur(cob)}</b></div></div>
+  <p class="note">Solo cuenta como cobrado lo que marcas tú cuando entra en tu cuenta.</p>
+  ${S.cases.map(c=>{const r=calc(c),e=estado(c);return `<button class="case" data-id="${c.id}"><span><b>${esc(nombre(c))}</b>${c.demo?' <span class="note">(ejemplo)</span>':''}<br><span class="note">${full(c.lleg)}${r.ok?' · '+dur(r.min):''}</span></span><span style="text-align:right"><span class="chip st-${e}">${!c.fin?(c.cerrado?'Sin terminar':'En curso'):ESTADOS[e]}</span><br><b>${e==='cobrado'?eur(c.cobrado):r.total?eur(r.total):'—'}</b></span></button>`}).join('')||'<p class="note">Aún no hay esperas registradas.</p>'}`;
+  document.querySelectorAll('.case').forEach(b=>b.onclick=()=>{const c=C(b.dataset.id);if(!c.fin)c.cerrado=false;go(!c.fin?'espera':(missing(c).length||conflicts(c).length)?'revisar':'caso',c.id)});
+};
+VIEWS.caso=c=>{
+  const r=calc(c),e=estado(c);c.estado=e;
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">${esc(nombre(c))}</h1><p class="note">${full(c.lleg)} · <span class="chip st-${e}">${ESTADOS[e]}</span></p>
+  <div class="kp"><div><span class="note">Estimado</span><b>${eur(r.total)}</b></div><div><span class="note">Reclamado</span><b>${eur(+c.reclamado||0)}</b></div><div><span class="note">Cobrado</span><b>${eur(+c.cobrado||0)}</b></div></div>
+  <button class="primary" id="b-r">${['enviado','disputa','cobrado'].includes(e)?'Ver la reclamación':'Preparar reclamación'}</button>
+  <details open><summary>Seguimiento</summary>
+  <div class="fld"><label for="s-e">Estado</label><select id="s-e">${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}" ${e===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div class="fld"><label for="s-r">Reclamado (€)</label><input id="s-r" type="number" inputmode="decimal" min="0" step="0.01" value="${+c.reclamado||''}"></div>
+  <div class="fld"><label for="s-c">Cobrado de verdad (€)</label><input id="s-c" type="number" inputmode="decimal" min="0" step="0.01" value="${+c.cobrado||''}"></div>
+  <div class="fld"><label for="s-m">Recordatorio</label><input id="s-m" type="date" value="${esc(c.rem||'')}"></div>
+  <button class="sec" id="b-s">Guardar</button>
+  <ul class="note">${c.hist.map(h=>`<li>${full(h.t)} · ${esc(h.x)}</li>`).join('')}</ul></details>
+  <div class="links"><button class="link" id="b-rv">Revisar datos</button><button class="link" id="b-del">Borrar este caso</button></div>`;
+  $('#b-r').onclick=()=>go('reclamacion');$('#b-rv').onclick=()=>go('revisar');
+  $('#b-s').onclick=()=>{const p=c.estado;c.estado=$('#s-e').value;c.reclamado=+$('#s-r').value||0;c.cobrado=+$('#s-c').value||0;c.rem=$('#s-m').value;if(p!==c.estado)c.hist.push({t:iso(new Date()),x:'Estado: '+ESTADOS[c.estado]});save();toast('Guardado.');VIEWS.caso(c)};
+  $('#b-del').onclick=ev=>{if(!ev.target.dataset.c){ev.target.dataset.c=1;ev.target.textContent='Pulsa otra vez para borrarlo';return}S.cases=S.cases.filter(x=>x!==c);go('lista',null)};
+};
+
+/* ---------- ajustes, legal y piloto ---------- */
+function pilotRows(){
+  return S.cases.filter(c=>c.ev.some(x=>SCRN[x.s])).map(c=>{
+    const dw={};c.ev.forEach((x,i)=>{if(!SCRN[x.s])return;const nx=c.ev[i+1];const end=nx?nx.t:null;if(end)dw[x.s]=(dw[x.s]||0)+(end-x.t)});
+    let top=null;for(const k in dw)if(!top||dw[k]>dw[top])top=k;
+    const lastS=[...c.ev].reverse().find(x=>SCRN[x.s]);
+    return {c,total:c.tExp&&c.tIni?Math.round((c.tExp-c.tIni)/1000):null,dw,top,last:c.tExp?null:lastS?.s};
+  });
+}
+const showPilot=()=>IN_CLAUDE||!!S.prefs.code||/piloto/.test(location.hash);
+const secs=s=>s>=60?`${Math.floor(s/60)} min ${pad(s%60)} s`:`${s} s`;
+VIEWS.mas=()=>{
+  const P=pilotRows();
+  $('#scr').innerHTML=`<h1 style="margin-top:8px">Ajustes y detalles</h1>
+  <details><summary>Cómo se calcula</summary><p>Art. 22 de la Ley 15/2009 (texto consolidado del BOE, actualizado el 15/04/2026): si la espera para cargar o descargar supera una hora, se indemniza con 2 × IPREM/día por cada hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día. El segundo día, +25 %; el tercero y siguientes, +50 %. Si se pactó por escrito una cantidad mayor, se aplica esa. ${IPREM_TXT}: 40 € por hora.</p>
+  <h3>Supuestos que pueden cambiar el importe</h3><ul>
+  <li><b>Inicio:</b> si llegas antes de la cita se cuenta desde la cita, porque la ley cuenta desde la puesta a disposición «en los términos requeridos por el contrato». Si llegas tarde se cuenta desde tu llegada, pero el cargador puede discutirlo.</li>
+  <li><b>Fracción:</b> cualquier fracción cuenta como hora completa (4 h 40 min − 1 h = 3 h 40 min → 4 horas).</li>
+  <li><b>Días:</b> bloques de 24 h desde el inicio; el +25 % y el +50 % se aplican a la tarifa por hora de ese día. Otra lectura aplicaría el recargo al importe total del primer día.</li>
+  <li><b>Primera hora:</b> se descuenta una sola vez, al principio.</li>
+  <li><b>Fin:</b> cuenta hasta que acaba la carga o descarga, no hasta que sales del recinto.</li>
+  <li><b>IPREM:</b> 20 €/día mientras no haya Presupuestos nuevos; si cambia, cambia la tarifa.</li>
+  <li><b>Pacto:</b> si tu contrato fija más por hora, se usa esa cantidad.</li></ul></details>
+  <details><summary>Plazos</summary><p>Art. 79 de la Ley 15/2009: la reclamación de paralizaciones prescribe al año. El año empieza cuando pasan tres meses desde el encargo, o desde el día en que pudo reclamarse si es posterior. Reclamar por escrito suspende el plazo hasta que la rechacen por escrito. Sin la fecha del encargo, CronoTaco toma la de la espera y lo avisa. Hasta 15.000 € se presume que ambas partes aceptan la Junta Arbitral del Transporte (art. 38 LOTT), que no exige abogado.</p></details>
+  <details><summary>Fuentes oficiales</summary><ul><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2009-18004">Ley 15/2009 (BOE consolidado)</a></li><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2022-3290">Real Decreto-ley 3/2022</a></li><li><a href="https://www.sepe.es/HomeSepe/prestaciones-desempleo/Cuantias-anuales.html">SEPE: IPREM</a></li><li><a href="https://www.juntaex.es/es/w/3660">Junta Arbitral del Transporte</a></li></ul><p class="note">Consultadas el 13/12/2026.</p></details>
+  <details><summary>Permisos y datos</summary>
+  <p>No hace falta cuenta. Todo se guarda en este navegador. Ubicación: solo al pulsar «Añadir mi ubicación»; si la deniegas, sigues sin ella. Fotos: solo cuando las haces. IA: lee el albarán solo para proponer datos que tú confirmas.</p>
+  ${IN_CLAUDE?'':'<span hidden>'}<label style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;cursor:pointer"><input type="checkbox" id="c-ia" style="width:24px;height:24px;margin:2px 0 0" ${S.prefs.iaFotos?'checked':''}> Dejar que la IA lea mis propias fotos (piloto). La foto se envía al servicio de IA solo para leer los datos.</label>${IN_CLAUDE?'':'</span>'}
+  ${IN_CLAUDE?`<label style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;cursor:pointer;margin-top:8px"><input type="checkbox" id="c-loc" style="width:24px;height:24px;margin:2px 0 0" ${S.prefs.local?'checked':''}> Leer el albarán en este móvil, sin IA (más lento; la imagen no sale del dispositivo).</label>`:'<p class="note">La lectura del albarán se hace en este móvil: la imagen no se envía a ningún servidor. Solo se descarga el programa de lectura la primera vez.</p>'}
+  ${CFG.ga?`<label style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;cursor:pointer"><input type="checkbox" id="c-ga" style="width:24px;height:24px;margin:2px 0 0" ${S.prefs.consent==='si'?'checked':''}> Medición anónima de uso (Google Analytics)</label>`:''}
+  <p class="note"><a href="privacidad.html">Privacidad</a> · <a href="condiciones.html">Condiciones</a> · <a href="aviso-legal.html">Aviso legal</a> · <a href="ayuda.html">Ayuda</a></p>
+  <div class="fld" style="margin-top:8px"><label for="i-code">Código de participante del piloto (opcional)</label><input id="i-code" value="${esc(S.prefs.code||'')}" placeholder="P1" autocomplete="off"></div>
+  <div class="row"><button class="sec" id="b-ex" style="width:auto">Exportar mis datos</button><button class="sec" id="b-wp" style="width:auto">Borrar todo</button></div><p class="note" id="d-m" role="status"></p></details>
+  ${showPilot()?`<details><summary>Piloto: tiempos y atascos</summary>
+  <p class="note">Se mide en este navegador: tiempo desde «Registrar llegada» hasta descargar el expediente, y tiempo en cada pantalla. En rojo, la pantalla donde más tiempo se pasó. El tiempo de espera real en el muelle no cuenta: la medición empieza al pulsar «Finalizar espera».</p>
+  ${P.length?P.map(p=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(nombre(p.c))}</b>${p.c.pilot?` · ${esc(p.c.pilot)}`:''}<br><span class="note">${p.total!=null?'Expediente descargado · '+secs(Math.round(Object.entries(p.dw).filter(([k])=>k!=='espera').reduce((a,[,v])=>a+v,0)/1000))+' tras finalizar la espera':'Sin completar · se quedó en: '+(SCRN[p.last]||'—')}</span><div class="steps" style="margin-top:6px">${Object.entries(p.dw).filter(([k])=>k!=='espera').map(([k,ms])=>`<div><span>${SCRN[k]}</span><i class="${k===p.top?'hot':''}" style="width:${Math.min(100,ms/1000/3)}%"></i><span class="n">${secs(Math.round(ms/1000))}</span></div>`).join('')}</div></div>`).join(''):'<p class="note">Sin datos todavía.</p>'}
+  <h3 style="margin-top:14px">Resultado por participante</h3>
+  <div class="fld"><label for="t-a">Participante</label><input id="t-a" placeholder="P1" autocomplete="off"></div>
+  <div class="fld"><label for="t-h">¿Completó el expediente sin ayuda?</label><select id="t-h"><option>Sí</option><option>Con ayuda</option><option>No</option></select></div>
+  <div class="fld"><label for="t-s">Pantalla donde se atascó</label><select id="t-s"><option>Ninguna</option>${Object.values(SCRN).map(x=>`<option>${x}</option>`).join('')}</select></div>
+  <div class="fld"><label for="t-p">¿Cuánto pagaría por repetirlo? (€)</label><input id="t-p" type="number" min="0" step="0.1" inputmode="decimal"></div>
+  <div class="fld"><label for="t-c">Cobrado de verdad (€)</label><input id="t-c" type="number" min="0" step="1" inputmode="decimal" value="0"></div>
+  <button class="sec" id="b-t">Añadir</button>
+  <div class="scroll"><table><thead><tr><th>Part.</th><th>Sin ayuda</th><th>Atasco</th><th>Pagaría</th><th>Cobrado</th></tr></thead><tbody>${S.tests.filter(t=>t.h).map(t=>`<tr><td>${esc(t.a)}</td><td>${esc(t.h)}</td><td>${esc(t.s)}</td><td>${t.p?eur(+t.p):'—'}</td><td>${eur(+t.c||0)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">${S.tests.filter(t=>t.h).length?`${S.tests.filter(t=>t.h==='Sí').length} de ${S.tests.filter(t=>t.h).length} completaron sin ayuda (objetivo: 4 de 5).`:'Objetivo: 4 de 5 completan el expediente sin ayuda.'} Un expediente generado no es dinero cobrado.</p></details>
+  `:''}${IN_CLAUDE?`<details><summary>Competencia y precios</summary><p>Gestión de muelles, flotas y bolsas de carga registran paradas, pero no las convierten en importe ni en reclamación. Gestorías y factoring no cubren esperas sin factura, y un abogado es caro para 40–400 €. Hipótesis a validar en el piloto: gratis registrar y calcular; 6,90 € por expediente o 9,90 €/mes ilimitado; 29,90–49,90 €/mes para flotas pequeñas; alianzas con asociaciones y abogados.</p></details>`:''}`;
+  $('#c-ia').onchange=e=>{S.prefs.iaFotos=e.target.checked;save()};
+  $('#c-loc')&&($('#c-loc').onchange=e=>{S.prefs.local=e.target.checked;save()});
+  $('#c-ga')&&($('#c-ga').onchange=e=>{S.prefs.consent=e.target.checked?'si':'no';save();if(e.target.checked)loadGA();else toast('Medición desactivada. Se aplica al recargar.')});
+  $('#i-code').onchange=e=>{S.prefs.code=e.target.value.trim();save()};
+  $('#b-ex').onclick=async()=>{let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d){try{const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='cronotaco-datos.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);$('#d-m').textContent='Datos exportados.'}catch(e){$('#d-m').textContent='No se exportó.'}return}try{await d.save({filename:'cronotaco-datos.json',data:new Blob([JSON.stringify(S,null,2)],{type:'application/json'})});$('#d-m').textContent='Datos exportados.'}catch(e){$('#d-m').textContent='No se exportó.'}};
+  $('#b-wp').onclick=e=>{if(!e.target.dataset.c){e.target.dataset.c=1;e.target.textContent='Pulsa otra vez: se borra todo';return}S={cases:[],tests:[],ui:{scr:'home',id:null},prefs:{contr:[],lugar:[]}};try{localStorage.removeItem(KEY)}catch(_){}go('home',null);toast('Todo borrado.')};
+  if($('#b-t'))$('#b-t').onclick=()=>{S.tests.push({a:$('#t-a').value||`P${S.tests.length+1}`,h:$('#t-h').value,s:$('#t-s').value,p:$('#t-p').value,c:$('#t-c').value});save();VIEWS.mas();toast('Añadido.')};
+};
+
+function consentBar(){
+  if(!CFG.ga||S.prefs.consent)return;
+  const b=document.createElement('div');b.className='toast';b.style.cssText+='bottom:12px;display:grid;gap:8px;max-width:520px;width:calc(100% - 24px)';
+  b.innerHTML='<span>¿Nos dejas medir de forma anónima cómo se usa CronoTaco para mejorarla? <a href="privacidad.html" style="color:inherit">Más información</a></span><span class="row"><button class="sec" id="cb-no" style="width:auto;min-height:44px;color:inherit;border-color:currentColor">No</button><button class="sec" id="cb-si" style="width:auto;min-height:44px;color:inherit;border-color:currentColor">Aceptar</button></span>';
+  document.body.appendChild(b);
+  b.querySelector('#cb-si').onclick=()=>{S.prefs.consent='si';save();b.remove();loadGA()};
+  b.querySelector('#cb-no').onclick=()=>{S.prefs.consent='no';save();b.remove()};
+}
+try{const hm=location.hash.match(/piloto=(\w{1,12})/);if(hm){S.prefs.code=hm[1];save()}}catch(e){}
+loadGA();render();consentBar();
+}
+</script>
+</body>
+</html>
