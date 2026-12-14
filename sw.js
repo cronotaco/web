@@ -1,5 +1,5 @@
 /* CronoTaco · funciona sin cobertura. Versión de caché: cámbiala al publicar. */
-const V='ct-2026-12-14a';
+const V='ct-2026-12-14b';
 const CORE=['./','index.html','motor.js?v=20261214','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png',
  'fonts/Inter-Regular.woff','fonts/Inter-SemiBold.woff','fonts/InterDisplay-Bold.woff','fonts/BarlowCondensed-Bold.woff2',
  'ayuda.html','calculadora-paralizacion.html','modelo-reclamacion-paralizacion.html','privacidad.html','condiciones.html','aviso-legal.html','404.html'];

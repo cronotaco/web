@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://static.cloudflareinsights.com; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net https://cloudflareinsights.com data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cobra las esperas en carga y descarga | CronoTaco</title>
 <meta name="description" content="Registra con un toque cuánto esperas en el muelle, calcula la indemnización por paralización (art. 22 Ley 15/2009) y descarga un expediente en PDF listo para reclamar. Gratis y sin registro.">
@@ -449,7 +449,7 @@ async function readDoc(c,blob){
 /* lectura en el dispositivo: Tesseract.js (la imagen no sale del móvil) */
 const useLocal=()=>!IN_CLAUDE||!!S.prefs.local;
 let TESS=null;
-function loadTess(){return TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;ko(new Error('carga'))};document.head.appendChild(s)}))}
+function loadTess(){return TESS||(TESS=new Promise((ok,ko)=>{if(window.Tesseract)return ok(window.Tesseract);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.integrity='sha256-qOKZGNCYsrBuEBK9rv+0rsBEXF1WVHCQI+C9H0QqgOg=';s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{TESS=null;ko(new Error('carga'))};document.head.appendChild(s)}))}
 async function ocrLocal(blob){
   const T=await loadTess();
   const r=await Promise.race([T.recognize(blob,'spa'),new Promise((_,ko)=>setTimeout(()=>ko(new Error('tiempo')),45000))]);
