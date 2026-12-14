@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://cronotaco.com/">
 <meta name="theme-color" content="#1c4e9d">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="preload" href="fonts/BarlowCondensed-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:title" content="Cobra las esperas en carga y descarga | CronoTaco">
@@ -19,6 +19,7 @@
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/Inter-Regular.woff) format("woff")}
 @font-face{font-family:Inter;font-weight:500 600;font-display:swap;src:url(fonts/Inter-SemiBold.woff) format("woff")}
+@font-face{font-family:"Barlow Condensed";font-weight:600 700;font-display:swap;src:url(fonts/BarlowCondensed-Bold.woff2) format("woff2")}
 @font-face{font-family:"Inter Tight";font-weight:500 800;font-display:swap;src:url(fonts/InterDisplay-Bold.woff) format("woff")}
 </style>
 <style>
@@ -167,7 +168,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px
 <div class="app">
 <header class="bar"><button class="brand" id="b-home" aria-label="CronoTaco, ir al inicio"><b><i></i>CronoTaco</b></button><button class="ic" id="b-list" aria-label="Mis reclamaciones" title="Mis reclamaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></button><button class="ic" id="b-more" aria-label="Ajustes y detalles legales" title="Ajustes"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></header>
 <nav id="rt" aria-label="Pasos"></nav>
-<noscript><section style="padding:24px 20px;max-width:640px;margin:0 auto"><h1>Cobra las esperas en carga y descarga</h1><p>CronoTaco es una app gratuita para camioneros y pequeñas flotas: pulsa «Registrar llegada» al llegar al muelle y «Finalizar espera» al terminar. Calcula la indemnización por paralización del artículo 22 de la Ley 15/2009 (40 € por hora o fracción a partir de la primera hora) y prepara un expediente en PDF con la reclamación para que tú decidas cuándo enviarla.</p><p><a href="ayuda.html">Guía: cómo reclamar las esperas en carga y descarga</a></p></section></noscript><main id="scr" aria-live="polite"><div class="hero"><button class="primary big" disabled>Cargando…</button></div></main>
+<noscript><section style="padding:24px 20px;max-width:640px;margin:0 auto"><h1>Cobra las esperas en carga y descarga</h1><p>CronoTaco es una app gratuita para camioneros y pequeñas flotas: pulsa «Registrar llegada» al llegar al muelle y «Finalizar espera» al terminar. Calcula la indemnización por paralización del artículo 22 de la Ley 15/2009 (40 € por hora o fracción a partir de la primera hora) y prepara un expediente en PDF con la reclamación para que tú decidas cuándo enviarla.</p><p><a href="ayuda.html">Guía: cómo reclamar las esperas en carga y descarga</a> · <a href="calculadora-paralizacion.html">Calculadora de paralizaciones</a> · <a href="modelo-reclamacion-paralizacion.html">Modelo de reclamación</a></p></section></noscript><main id="scr" aria-live="polite"><div class="hero"><button class="primary big" disabled>Cargando…</button></div></main>
 </div>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 
@@ -248,10 +249,11 @@ return {build,enc,width,wrap,jpegSize};
 })();
 
 </script>
+<script src="motor.js?v=20261214"></script>
 <script>
 {
 /* ---------- parámetros legales (fecha y fuente) ---------- */
-const IPREM_DIA=20, IPREM_TXT='IPREM diario de 20 € (Ley 31/2022, prorrogado en 2026 y, salvo norma nueva, en 2027)';
+const IP_HOY=CTM.ipremEn(new Date()),IPREM_DIA=IP_HOY.dia, IPREM_TXT=`IPREM diario de ${String(IP_HOY.dia).replace('.',',')} € (${IP_HOY.norma}; revisado el ${CTM.REGLAS.revision.split('-').reverse().join('/')})`;
 const KEY='cronotaco_v1';
 /* Configuración de lanzamiento: GA vacío = sin medición externa ni banner */
 const CFG={ga:'',piloto:true,dominio:'https://cronotaco.com'};
@@ -284,42 +286,30 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){storeOk=false}
 if(!S||!Array.isArray(S.cases))S={cases:[]};
 S.tests=S.tests||[];S.ui=S.ui||{scr:'home',id:null};S.prefs=S.prefs||{};S.prefs.contr=S.prefs.contr||[];S.prefs.lugar=S.prefs.lugar||[];
 S.cases.forEach(c=>{c.ev=c.ev||[];c.docs=c.docs||[];c.pruebas=c.pruebas||{};c.hist=c.hist||[];c.tipo=c.tipo||'descarga';if(c.lleg&&!c.fin&&c.demo&&c.estado==='pendiente'&&c.nombre)c.cerrado=true});
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOk=true}catch(e){storeOk=false}}
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,ko)=>{try{const r=indexedDB.open('cronotaco',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}catch(e){ko(e)}}))},
+  async put(k,v){try{const db=await this.open();await new Promise((ok,ko)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error)})}catch(e){}},
+  async get(k){try{const db=await this.open();return await new Promise((ok,ko)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}catch(e){return null}}};
+function save(){S.saved=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j);storeOk=true}catch(e){storeOk=false}IDB.put(KEY,j)}
+let persistAsked=false;function askPersist(){if(persistAsked)return;persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 const C=id=>S.cases.find(c=>c.id===id);
 const active=()=>S.cases.find(c=>c.lleg&&!c.fin&&!c.cerrado);
 const nombre=c=>`${c.tipo==='carga'?'Carga':'Descarga'} en ${c.lugar||'lugar por indicar'}`;
 
 /* ---------- cálculo: art. 22 Ley 15/2009 ---------- */
-function calc(c){
-  const out={ok:false,min:0,total:0,filas:[],avisos:[],ini:null};
-  if(!c.lleg||!c.fin)return out;
-  let ini=new Date(c.lleg);const fin=new Date(c.fin);
-  if(c.cita){const ci=new Date(c.cita);if(ini<ci){ini=ci;out.avisos.push('Llegaste antes de la cita: se cuenta desde la hora de la cita.')}else if(ini-ci>15*60000)out.avisos.push('Llegaste más de 15 min tarde a la cita: pueden discutir desde cuándo se cuenta.')}
-  if(fin<=ini)return out;
-  out.ini=iso(ini);out.min=(fin-ini)/60000;out.ok=true;
-  if(out.min<=60)return out;
-  const pacto=+c.pacto||0;let rest=out.min-60,day=0;
-  while(rest>0){const blk=Math.min(rest,day===0?24*60-60:24*60);const h=Math.min(10,Math.ceil(blk/60));const base=2*IPREM_DIA*(day===0?1:day===1?1.25:1.5);const rate=Math.max(base,pacto);out.filas.push({d:day+1,min:blk,h,rate,imp:h*rate,cap:Math.ceil(blk/60)>10});rest-=blk;day++}
-  out.total=out.filas.reduce((a,f)=>a+f.imp,0);
-  if(pacto>2*IPREM_DIA)out.avisos.push(`Se aplica la tarifa pactada de ${eur(pacto)}/h: guarda el documento del pacto.`);
-  return out;
-}
+function calc(c){return CTM.calcular(c)}
 const docOf=c=>c.docs.find(d=>d.campos);
 function toDT(hm,day){if(!hm||!/^\d{1,2}:\d{2}$/.test(hm)||!day)return null;return `${day}T${hm.padStart(5,'0')}`}
 function docDay(c){const d=docOf(c),f=d?.campos?.fecha||'';if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(f)){const [dd,mm,yy]=f.split('/');return `${yy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`}return (c.lleg||c.fin||'').slice(0,10)}
 function conflicts(c){
   const d=docOf(c),out=[];
   if(d)[['lleg','llegada','Llegada'],['fin','fin','Fin']].forEach(([k,dk,l])=>{const v=d.campos[dk];if(!v||!c[k]||(c.res||{})[k])return;const dt=toDT(v,c[k].slice(0,10));if(dt&&Math.abs(new Date(dt)-new Date(c[k]))>15*60000)out.push({k,l,mine:c[k],doc:dt})});
+  if(c.fin&&CTM.parseDT(c.fin)&&CTM.parseDT(c.fin)-Date.now()>10*60000)out.push({k:'fin',l:'La hora de fin está en el futuro',txt:`Fin ${full(c.fin)}. Pulsa «Cambiar» y corrígela.`,only:true});
   if(c.sal&&c.fin&&c.sal<c.fin)out.push({k:'sal',l:'La salida es anterior al fin',txt:`Salida ${hhmm(c.sal)}, fin ${hhmm(c.fin)}. Corrige el fin abajo.`,only:true});
   if(c.lleg&&c.fin&&c.fin<=c.lleg&&!out.length)out.push({k:'fin',l:'El fin no puede ser anterior ni igual a la llegada',txt:`Llegada ${full(c.lleg)}, fin ${full(c.fin)}. Pulsa «Cambiar» en la hora que esté mal.`,only:true});
   return out;
 }
-const missing=c=>['lleg','fin'].filter(k=>!c[k]);
-function plazo(c){
-  const esp=(c.fin||c.lleg||'').slice(0,10);if(!esp)return null;
-  const a=new Date((c.fcon||esp)+'T12:00');a.setMonth(a.getMonth()+3);const b=new Date(esp+'T12:00');const st=a>b?a:b;st.setFullYear(st.getFullYear()+1);
-  return {fecha:iso(st).slice(0,10),supuesto:!c.fcon};
-}
+const missing=c=>['lleg','fin'].filter(k=>!c[k]||!CTM.parseDT(c[k]));
+const plazo=c=>CTM.plazo(c);
 function estado(c){if(['enviado','disputa','cobrado'].includes(c.estado))return c.estado;const r=calc(c);return r.ok&&r.total>0&&!conflicts(c).length&&c.contratante?'listo':'pendiente'}
 
 /* ---------- navegación y medición ---------- */
@@ -353,13 +343,19 @@ VIEWS.home=()=>{
   $('#scr').innerHTML=`<div class="hero"><button class="sign" id="b-lleg"><svg class="pic" viewBox="0 0 84 56" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="50" height="32" rx="3"/><path d="M55 16h13.5c1 0 1.9.5 2.5 1.3l9.2 11.6c.5.6.8 1.4.8 2.2V38H55z"/><path d="M60 20h8.2l5.8 8H60z" fill="var(--blue)"/><g stroke="var(--blue)" stroke-width="3"><circle cx="14" cy="43" r="7"/><circle cx="31" cy="43" r="7"/><circle cx="68" cy="43" r="7"/></g></svg><span><b>Registrar<br>llegada</b><small>Púlsalo al llegar al muelle</small></span><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
   <div class="plate"><b>${2*IPREM_DIA} €</b><span>por cada hora de espera después de la primera. Lo marca la ley (art. 22, Ley 15/2009).</span></div>
   <ol class="route" style="--n:3"><li><i>1</i>Llegas y pulsas</li><li><i>2</i>Terminas y pulsas</li><li><i>✓</i>Tu reclamación, lista</li></ol></div>
-  <div class="links">${S.cases.length?`<button class="link" id="l-list">Mis reclamaciones · ${eur(est)} pendiente</button>`:''}<button class="link" id="l-demo">Probar con un ejemplo</button><button class="link" id="l-past">Añadir una espera pasada</button><a class="link" href="ayuda.html" style="display:inline-flex;align-items:center">Cómo funciona</a></div>`;
+  <div class="links">${S.cases.length?`<button class="link" id="l-list">Mis reclamaciones · ${eur(est)} pendiente</button>`:''}<button class="link" id="l-demo">Probar con un ejemplo</button><button class="link" id="l-past">Añadir una espera pasada</button><a class="link" href="ayuda.html" style="display:inline-flex;align-items:center">Cómo funciona</a><a class="link" href="modelo-reclamacion-paralizacion.html" style="display:inline-flex;align-items:center">Modelo de carta</a>${instLink()}</div>`;
+  $('#l-inst')&&($('#l-inst').onclick=install);
   $('#l-past').onclick=()=>{const c=newCase({lleg:'',hist:[{t:iso(new Date()),x:'Espera añadida a mano'}],manual:true});S.cases.unshift(c);track('rc_espera_manual');go('revisar',c.id)};
-  $('#b-lleg').onclick=()=>{const t=iso(new Date());const c=newCase({lleg:t,hist:[{t,x:'Llegada registrada'}]});S.cases.unshift(c);track('rc_llegada');go('espera',c.id)};
+  $('#b-lleg').onclick=()=>{askPersist();const t=iso(new Date());const c=newCase({lleg:t,hist:[{t,x:'Llegada registrada'}]});S.cases.unshift(c);track('rc_llegada');go('espera',c.id)};
   $('#l-list')&&($('#l-list').onclick=()=>go('lista'));
   $('#l-demo').onclick=()=>{const l=iso(new Date(Date.now()-(4*60+40)*60000));const c=newCase({demo:true,lleg:l,lugar:'Plataforma Ficticia Norte, Zaragoza',hist:[{t:l,x:'Llegada registrada (ejemplo)'}]});S.cases.unshift(c);track('rc_llegada',{demo:1});go('espera',c.id);toast('Ejemplo ficticio: llegaste hace 4 h 40 min.')};
 };
 
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const instLink=()=>IN_CLAUDE||standalone()?'':(window.__inst||isIOS())?'<button class="link" id="l-inst">Instalar en el móvil</button>':'';
+async function install(){if(window.__inst){window.__inst.prompt();try{await window.__inst.userChoice}catch(e){}window.__inst=null;render();return}
+  if(isIOS())toast('En Safari: pulsa Compartir y luego «Añadir a pantalla de inicio». Así tus registros no se borran.')}
 /* ---------- espera en curso ---------- */
 VIEWS.espera=c=>{
   const upd=()=>{const t=$('#tm');if(!t)return;const m=Math.max(0,(Date.now()-new Date(c.lleg))/60000);
@@ -376,6 +372,7 @@ VIEWS.espera=c=>{
   <div class="hero"><button class="primary big stop" id="b-fin">Finalizar espera</button></div>
   <div class="box"><div class="f"><label class="k" for="i-lugar">Lugar</label><span class="src">opcional, ahora o después</span><input id="i-lugar" list="dl-lugar" value="${esc(c.lugar)}" placeholder="Almacén y población" autocomplete="off"></div></div>
   <datalist id="dl-lugar">${S.prefs.lugar.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <p class="note" style="text-align:center;margin:0 0 6px">Llegada guardada a las ${hhmm(c.lleg)}. El tiempo sigue contando aunque bloquees el móvil, cierres la app o te quedes sin cobertura.</p>
   <div class="links"><button class="link" id="b-geo">${c.geo?'Ubicación guardada':'Añadir mi ubicación'}</button><button class="link" id="b-cancel">Descartar esta espera</button></div><p class="note" id="geo" role="status" style="text-align:center"></p>`;
   requestAnimationFrame(upd);tick=setInterval(upd,15000);
   $('#i-lugar').onchange=e=>{c.lugar=e.target.value.trim();remember('lugar',c.lugar);save()};
@@ -508,7 +505,7 @@ VIEWS.revisar=c=>{
 /* ---------- 5. importe ---------- */
 VIEWS.importe=c=>{
   const r=calc(c);
-  if(!r.ok){$('#scr').innerHTML=`<h1 style="margin-top:8px">No se puede calcular</h1><p class="lead">El fin es anterior a la llegada o a la cita.</p><button class="primary" id="b-b">Revisar datos</button>`;$('#b-b').onclick=()=>go('revisar');return}
+  if(!r.ok){const ER={faltan:'Faltan la hora de llegada o la de fin.',formato:'Alguna fecha no es válida. Revisa día y hora.',futuro:'La hora de fin está en el futuro. Revisa la fecha.',orden:'El fin es anterior a la llegada o a la cita.'};$('#scr').innerHTML=`<h1 style="margin-top:8px">No se puede calcular</h1><p class="lead">${ER[r.errores[0]]||ER.orden}</p><button class="primary" id="b-b">Revisar datos</button>`;$('#b-b').onclick=()=>go('revisar');return}
   if(r.total<=0){c.cerrado=true;save();$('#scr').innerHTML=`<h1 style="margin-top:8px">Sin indemnización</h1><p class="lead">La espera fue de ${dur(r.min)}: no supera la primera hora, que la ley no cuenta.</p><div class="hero"><button class="primary" id="b-h">Volver al inicio</button></div>`;$('#b-h').onclick=()=>go('home',null);return}
   $('#scr').innerHTML=`<p class="note" style="margin-top:12px">Importe estimado</p><div class="amount">${eur(r.total)}</div>
   <p class="lead">Espera de ${dur(r.min)}${r.ini!==c.lleg?' desde la cita':''}. La primera hora no cuenta; cada hora o fracción siguiente vale ${eur(Math.max(2*IPREM_DIA,+c.pacto||0))}.</p>
@@ -525,7 +522,30 @@ VIEWS.importe=c=>{
 const tablaCalc=r=>`<div class="scroll"><table><thead><tr><th>Tramo</th><th class="n">Tiempo</th><th class="n">Horas</th><th class="n">Tarifa</th><th class="n">Importe</th></tr></thead><tbody>${r.filas.map(f=>`<tr><td>Día ${f.d}</td><td class="n">${dur(f.min)}</td><td class="n">${f.h}${f.cap?' (máx.)':''}</td><td class="n">${eur(f.rate)}</td><td class="n">${eur(f.imp)}</td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="n"><b>${eur(r.total)}</b></td></tr></tbody></table></div><p class="note">Art. 22.3 de la Ley 15/2009: 2 × IPREM/día por hora o fracción, sin la primera hora, máximo 10 h al día; +25 % el segundo día y +50 % desde el tercero. ${IPREM_TXT}. Los supuestos están en Ajustes.</p>`;
 
 /* ---------- 6. reclamación y expediente ---------- */
+const TR=()=>S.prefs.tr||(S.prefs.tr={nombre:'',nif:'',mat:''});
+const firma=()=>{const t=TR();return [t.nombre||'[Tu nombre o el de tu empresa]',t.nif?'NIF '+t.nif:'[NIF]'].join(' · ')};
+const asal=()=>S.prefs.quien==='asalariado';
+function nifOk(v){v=String(v).toUpperCase();const L='TRWAGMYFPDXBNJZSQVHLCKE';
+  if(/^[0-9]{8}[A-Z]$/.test(v))return L[+v.slice(0,8)%23]===v[8];
+  if(/^[XYZ][0-9]{7}[A-Z]$/.test(v))return L[+('XYZ'.indexOf(v[0])+v.slice(1,8))%23]===v[8];
+  if(/^[ABCDEFGHJNPQRSUVW][0-9]{7}[0-9A-J]$/.test(v)){let a=0,b=0;for(let i=1;i<8;i++){const d=+v[i];if(i%2===0)a+=d;else{const x=d*2;b+=Math.floor(x/10)+x%10}}const ctl=(10-(a+b)%10)%10;return v[8]===String(ctl)||v[8]==='JABCDEFGHI'[ctl]}
+  return false}
 function carta(c,r){
+  const t=TR(),mat=c.matricula||t.mat;
+  if(asal())return `${'[Empresa de transporte para la que conduces]'}
+
+Asunto: Paralización del vehículo para reclamar al cargador
+
+${new Date().toLocaleDateString('es-ES')}
+
+El ${dmy(c.lleg)}, en el servicio de ${c.tipo} en ${c.lugar||'[lugar]'}${mat?` con el vehículo ${mat}`:''}, el vehículo quedó a disposición a las ${hhmm(r.ini||c.lleg)}${c.cita?` (cita a las ${hhmm(c.cita)})`:''} y la ${c.tipo} no terminó hasta las ${hhmm(c.fin)}: una espera de ${dur(r.min)} por causas ajenas a nosotros.
+
+Os lo comunico para que, como transportista que contrató el porte, podáis reclamar a ${c.contratante||'[quien contrató el porte]'} la indemnización por paralización del artículo 22 de la Ley 15/2009, que según el cálculo adjunto asciende a ${eur(r.total)}.
+
+Adjunto la cronología y las pruebas que tengo.
+
+Un saludo,
+${t.nombre||'[Tu nombre]'}`;
   return `${c.contratante||'[Empresa que te contrató]'}
 
 Asunto: Reclamación de indemnización por paralización del vehículo
@@ -534,19 +554,24 @@ ${new Date().toLocaleDateString('es-ES')}
 
 Muy señores míos:
 
-El ${dmy(c.lleg)} realicé para ustedes un transporte con ${c.tipo} en ${c.lugar||'[lugar]'}. Puse el vehículo a disposición a las ${hhmm(r.ini||c.lleg)}${c.cita?` (cita asignada a las ${hhmm(c.cita)})`:''} y la ${c.tipo} no concluyó hasta las ${hhmm(c.fin)}: una espera de ${dur(r.min)} por causas que no me son imputables.
+El ${dmy(c.lleg)} realicé para ustedes un transporte con ${c.tipo} en ${c.lugar||'[lugar]'}${mat?`, con el vehículo matrícula ${mat}`:''}. Puse el vehículo a disposición a las ${hhmm(r.ini||c.lleg)}${c.cita?` (cita asignada a las ${hhmm(c.cita)})`:''} y la ${c.tipo} no concluyó hasta las ${hhmm(c.fin)}: una espera de ${dur(r.min)} por causas que no me son imputables.
 
-Conforme al artículo 22 de la Ley 15/2009, del contrato de transporte terrestre de mercancías, la paralización de más de una hora da derecho a una indemnización equivalente a dos veces el IPREM/día por cada hora o fracción, sin contar la primera hora. El importe asciende a ${eur(r.total)}, según el desglose adjunto.
+Conforme al artículo 22 de la Ley 15/2009, del contrato de transporte terrestre de mercancías, la paralización de más de una hora da derecho a una indemnización equivalente al doble del IPREM/día por cada hora o fracción, sin contar la primera hora. El importe asciende a ${eur(r.total)}, según el desglose adjunto.
 
 Les ruego que abonen esta cantidad en un plazo de 15 días. Adjunto la cronología y las pruebas.
 
 Si no recibo respuesta, podré acudir a la Junta Arbitral del Transporte competente, cuya intervención se presume aceptada en controversias de hasta 15.000 euros (art. 38 de la Ley 16/1987).
 
 Atentamente,
-[Tu nombre o el de tu empresa · NIF]`;
+${firma()}`;
 }
 VIEWS.reclamacion=c=>{
   const r=calc(c);
+  if(!S.prefs.quien){
+    $('#scr').innerHTML=`<h1 style="margin-top:8px">¿Quién eres?</h1><p class="lead">La indemnización la reclama quien contrató el porte. Así preparamos el documento correcto.</p>
+    <div style="display:grid;gap:10px">${Object.entries(CTM.QUIEN).map(([k,v])=>`<button class="sec" data-q="${k}" style="min-height:70px;text-align:left;font-size:18px">${v.t}<br><span class="note">${k==='asalariado'?'Preparamos un informe para tu empresa: ella es quien reclama':'Reclamas tú directamente a quien te contrató'}</span></button>`).join('')}</div>`;
+    document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.prefs.quien=b.dataset.q;c.letterEdited=false;save();VIEWS.reclamacion(c)});return;
+  }
   if(!c.contratante){
     $('#scr').innerHTML=`<h1 style="margin-top:8px">¿A quién se lo reclamas?</h1><p class="lead">A la empresa que te contrató el porte. Puede ser una agencia, no el almacén.</p>
     <div class="fld"><input id="i-c" list="dl-c" autocomplete="off" placeholder="Nombre de la empresa" aria-label="Empresa que te contrató"></div><datalist id="dl-c">${S.prefs.contr.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
@@ -557,16 +582,26 @@ VIEWS.reclamacion=c=>{
   const pl=plazo(c);save();
   $('#scr').innerHTML=`<h1 style="margin-top:8px">Reclamación lista para revisar</h1>
   <div class="kp r"><div><span class="note">Importe</span><b>${eur(r.total)}</b></div><div class="wide"><span class="note">Se reclama a</span><b style="font-size:15px">${esc(c.contratante)}</b></div><div><span class="note">Antes de</span><b>${pl?dmy(pl.fecha):'—'}</b></div></div>
-  <div style="display:grid;gap:10px;margin-bottom:14px"><button class="primary" id="b-dl">Descargar expediente (PDF)</button>${canShare()?'<button class="sec" id="b-sh">Enviar por WhatsApp o correo</button>':''}</div>
+  <div style="display:grid;gap:10px;margin-bottom:14px"><button class="primary" id="b-dl">Descargar expediente (PDF)</button>${canShare()?'<button class="sec" id="b-sh">Enviar el PDF por WhatsApp o correo</button>':''}</div>
   <p class="note" id="dl-msg" role="status"></p>
+  ${asal()?'<p class="msg warn">Eres conductor asalariado: la reclamación la presenta tu empresa de transporte. Este documento es un informe para ella. <button class="link" id="b-q">Cambiar</button></p>':''}
+  <details${TR().nombre?'':' open'}><summary>Tus datos para el documento</summary>
+  <div class="fld"><label for="d-n">${asal()?'Tu nombre':'Nombre o empresa'}</label><input id="d-n" autocomplete="name" value="${esc(TR().nombre)}"></div>
+  ${asal()?'':`<div class="fld"><label for="d-f">NIF</label><input id="d-f" autocomplete="off" value="${esc(TR().nif)}" placeholder="12345678Z o B12345678"></div>`}
+  <div class="fld"><label for="d-m">Matrícula</label><input id="d-m" autocomplete="off" value="${esc(c.matricula||TR().mat)}" placeholder="1234 ABC" style="text-transform:uppercase"></div>
+  <p class="note" id="d-w" role="status"></p></details>
   ${pl?.supuesto?`<div class="msg warn" id="fcbox">Plazo calculado con la fecha de la espera. Si el encargo fue antes, acaba antes. <button class="link" id="b-fc">Añadir la fecha del encargo</button></div>`:''}
   <details${c.letterEdited?' open':''}><summary>Ver o cambiar la carta</summary>
   <label class="note" for="t-l">CronoTaco no envía nada: tú decides cuándo mandarla. Los cambios entran en el PDF.</label>
   <textarea class="letter" id="t-l">${esc(c.letter)}</textarea></details>
-  <div class="links"><button class="link" id="b-cp">Copiar la reclamación</button><button class="link" id="b-ver">Ver expediente aquí</button><button class="link" id="b-env">Ya lo he enviado</button></div>
+  <div class="links"><a class="link" id="b-wa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Texto por WhatsApp</a><a class="link" id="b-ml" style="display:inline-flex;align-items:center">Texto por correo</a><button class="link" id="b-cp">Copiar la reclamación</button><button class="link" id="b-ver">Ver expediente aquí</button><button class="link" id="b-env">Ya lo he enviado</button></div>
   <div id="inpage"></div>`;
   $('#t-l').oninput=e=>{c.letter=e.target.value;c.letterEdited=true;save()};
+  $('#b-q')&&($('#b-q').onclick=()=>{S.prefs.quien='';save();VIEWS.reclamacion(c)});
+  const sd=()=>{const t=TR();t.nombre=$('#d-n').value.trim();if($('#d-f')){const n=$('#d-f').value.trim().toUpperCase().replace(/[\s-]/g,'');t.nif=n;$('#d-w').textContent=n&&!nifOk(n)?'Revisa el NIF: la letra de control no cuadra.':''}const m=$('#d-m').value.trim().toUpperCase();c.matricula=m;t.mat=m;if(!c.letterEdited){c.letter=carta(c,r);$('#t-l').value=c.letter}save()};
+  ['#d-n','#d-f','#d-m'].forEach(k=>$(k)&&($(k).onchange=sd));
   $('#b-fc')&&($('#b-fc').onclick=()=>{$('#fcbox').innerHTML=`<label class="note" for="i-fc">Fecha del encargo</label><input id="i-fc" type="date" style="width:100%;min-height:50px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)"><button class="sec" id="b-fcs" style="margin-top:8px">Guardar</button>`;$('#b-fcs').onclick=()=>{c.fcon=$('#i-fc').value;save();VIEWS.reclamacion(c)}});
+  const links=()=>{const tx=c.letter||carta(c,r);$('#b-wa').href='https://wa.me/?text='+encodeURIComponent(tx);$('#b-ml').href='mailto:?subject='+encodeURIComponent((asal()?'Paralización del vehículo ':'Reclamación por paralización ')+dmy(c.lleg))+'&body='+encodeURIComponent(tx+'\n\n(Adjunto el expediente en PDF.)')};links();$('#t-l').addEventListener('input',links);
   $('#b-dl').onclick=()=>download(c,r);$('#b-sh')&&($('#b-sh').onclick=()=>shareExp(c,r));
   $('#b-cp').onclick=async()=>{try{await navigator.clipboard.writeText(c.letter);toast('Reclamación copiada.')}catch(e){$('#t-l').select();toast('Selecciona el texto y cópialo.')}};
   $('#b-ver').onclick=()=>{$('#inpage').innerHTML=`<div class="box" style="padding:12px 16px;margin-top:12px">${expBody(c,r,false)}</div>`;$('#inpage').scrollIntoView()};
@@ -586,24 +621,29 @@ function dataJpeg(url){try{if(!url||!url.startsWith('data:image/jpeg'))return nu
 function expBlocks(c,r){
   const pl=plazo(c),d=docOf(c);
   const tl=[[c.cita,'Cita asignada'],[c.lleg,'Llegada y puesta a disposición'],[r.ini&&r.ini!==c.lleg&&r.ini!==c.cita?r.ini:null,'Inicio del cómputo'],[c.fin,`Fin de la ${c.tipo}`],[c.sal,'Salida del recinto']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]));
-  const B=[{t:'h1',x:'Expediente de reclamación por paralización del vehículo'},
+  const t=TR(),mat=c.matricula||t.mat;
+  const B=[{t:'h1',x:asal()?'Informe de paralización del vehículo para la empresa transportista':'Expediente de reclamación por paralización del vehículo'},
     {t:'small',x:`Generado con CronoTaco el ${new Date().toLocaleString('es-ES')}.${c.demo?' CASO FICTICIO DE EJEMPLO.':''} Documento orientativo para revisar antes de enviar; no es asesoramiento jurídico.`},
     {t:'gap',h:8},{t:'box',x:`Importe reclamado: ${eur(r.total)}   ·   Espera computable: ${dur(r.min)}   ·   Reclamar antes del ${pl?dmy(pl.fecha):'—'}`},
     {t:'h2',x:'1. Datos de la operación'},
-    {t:'table',widths:[.32,.68],rows:[['Operación',nombre(c)],['Reclamado a (quien contrató el porte)',c.contratante||'—'],['Fecha del encargo',c.fcon?dmy(c.fcon):'No indicada'],['Transportista','[Nombre o razón social · NIF]']]},
+    {t:'table',widths:[.32,.68],rows:[['Operación',nombre(c)],['Lugar de '+c.tipo,c.lugar||'No indicado'],['Reclamado a (quien contrató el porte)',c.contratante||'—'],['Fecha del encargo',c.fcon?dmy(c.fcon):'No indicada'],[asal()?'Conductor':'Transportista (porteador)',[t.nombre||'[Nombre o razón social]',asal()?'':(t.nif?'NIF '+t.nif:'[NIF]')].filter(Boolean).join(' · ')],['Matrícula',mat||'No indicada'],['Duración de la paralización',dur(r.min)+(r.ini!==c.lleg?' (desde la cita)':'')]]},
     {t:'h2',x:'2. Cronología'},
     {t:'table',head:true,widths:[.3,.7],rows:[['Fecha y hora','Hecho'],...tl.map(([x,l])=>[full(x),l])]},
     {t:'h2',x:'3. Cálculo (art. 22.3 de la Ley 15/2009)'},
     {t:'table',head:true,widths:[.16,.22,.16,.22,.24],align:['l','r','r','r','r'],rows:[['Tramo','Tiempo','Horas','Tarifa/h','Importe'],...r.filas.map(f=>[`Día ${f.d}`,dur(f.min),String(f.h)+(f.cap?' (máx.)':''),eur(f.rate),eur(f.imp)]),{bold:true,cells:['Total','','','',eur(r.total)]}]},
-    {t:'small',x:`2 × IPREM/día (20 €) = 40 € por hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día; +25 % el segundo día y +50 % desde el tercero, salvo pacto escrito superior.${r.avisos.length?' Notas: '+r.avisos.join(' '):''}`},
-    {t:'h2',x:'4. Pruebas'},
-    {t:'li',x:'Llegada y fin registrados en el momento con la hora del teléfono (CronoTaco).'}];
-  if(c.geo)B.push({t:'li',x:`Ubicación al registrar: ${c.geo.lat}, ${c.geo.lon} (precisión ±${c.geo.prec} m).`});
-  if(d)B.push({t:'li',x:`${d.nombre}${d.ok?', datos confirmados por el transportista':''}: ${['fecha','cita','llegada','fin','ordenante'].filter(k=>d.campos?.[k]).map(k=>`${k} ${d.campos[k]}`).join(' · ').replace(/\.$/,'')||'sin datos leídos'}.`});
-  else B.push({t:'li',x:'Sin foto del albarán: adjunta el albarán o la carta de porte sellados.'});
+    {t:'small',x:`2 × IPREM/día (${eur(r.iprem?r.iprem.dia:IPREM_DIA)}) = ${eur(r.tarifaBase||2*IPREM_DIA)} por hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día; +25 % el segundo día y +50 % desde el tercero, salvo pacto escrito superior.${r.avisos.length?' Notas: '+r.avisos.join(' '):''}`},
+    {t:'h2',x:'4. Datos declarados por el transportista'},
+    {t:'small',x:'Registro propio hecho con la hora del teléfono. No es una prueba certificada ni un sellado de tiempo cualificado: sirve como indicio y debe acompañarse de documentos.'},
+    {t:'li',x:c.manual?'Horas introducidas a mano después de la espera.':'Llegada y fin registrados en el momento con la hora del teléfono.'}];
+  if(c.src&&Object.keys(c.src).length)B.push({t:'li',x:'Origen de cada dato: '+Object.entries(c.src).map(([k,v])=>`${({lleg:'llegada',fin:'fin',cita:'cita',contratante:'contratante'})[k]||k}: ${v}`).join(' · ')+'.'});
+  if(c.geo)B.push({t:'li',x:`Ubicación del teléfono al registrar: ${c.geo.lat}, ${c.geo.lon} (precisión ±${c.geo.prec} m).`});
   c.hist.filter(h=>/elegida/.test(h.x)).forEach(h=>B.push({t:'li',x:h.x+'.'}));
-  B.push({t:'h2',x:'5. Plazo'},{t:'p',x:pl?`Reclamar antes del ${dmy(pl.fecha)}. Art. 79 de la Ley 15/2009: prescribe al año, contado desde que pasan tres meses de la celebración del contrato o desde que pudo reclamarse, si es posterior. La reclamación por escrito suspende el plazo.${pl.supuesto?' Calculado sin fecha de encargo: si el encargo fue anterior, el plazo acaba antes.':''}`:'—'});
-  B.push({t:'h2',x:'6. Borrador de reclamación'},{t:'pre',x:c.letter||carta(c,r)});
+  B.push({t:'h2',x:'5. Documentos aportados'});
+  if(d)B.push({t:'li',x:`${d.nombre}${d.demo?' (ficticio)':''}${d.img?', imagen en el anexo':''}${d.ok?'. Datos leídos y confirmados por el transportista':''}: ${['fecha','cita','llegada','fin','ordenante'].filter(k=>d.campos?.[k]).map(k=>`${k} ${d.campos[k]}`).join(' · ').replace(/\.$/,'')||'sin datos leídos'}.`});
+  else B.push({t:'li',x:'Ninguno todavía. Adjunta el albarán, la carta de porte o el CMR sellados con hora: son la prueba principal.'});
+  B.push({t:'small',x:'Conviene añadir también: mensajes o correos con la cita, tickets de entrada y salida del recinto, y datos del tacógrafo.'});
+  B.push({t:'h2',x:'6. Plazo'},{t:'p',x:pl?`Reclamar antes del ${dmy(pl.fecha)}. Art. 79 de la Ley 15/2009: prescribe al año, contado desde que pasan tres meses de la celebración del contrato o desde que pudo reclamarse, si es posterior. La reclamación por escrito suspende el plazo.${pl.supuesto?' Calculado sin fecha de encargo: si el encargo fue anterior, el plazo acaba antes.':''}`:'—'});
+  B.push({t:'h2',x:asal()?'7. Borrador de comunicación a tu empresa':'7. Borrador de reclamación'},{t:'pre',x:c.letter||carta(c,r)});
   const jp=d&&dataJpeg(d.img);if(jp)B.push({t:'page'},{t:'h2',x:'Anexo · '+d.nombre},{t:'img',jpeg:jp});
   return B;
 }
@@ -666,7 +706,7 @@ const secs=s=>s>=60?`${Math.floor(s/60)} min ${pad(s%60)} s`:`${s} s`;
 VIEWS.mas=()=>{
   const P=pilotRows();
   $('#scr').innerHTML=`<h1 style="margin-top:8px">Ajustes y detalles</h1>
-  <details><summary>Cómo se calcula</summary><p>Art. 22 de la Ley 15/2009 (texto consolidado del BOE, actualizado el 15/04/2026): si la espera para cargar o descargar supera una hora, se indemniza con 2 × IPREM/día por cada hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día. El segundo día, +25 %; el tercero y siguientes, +50 %. Si se pactó por escrito una cantidad mayor, se aplica esa. ${IPREM_TXT}: 40 € por hora.</p>
+  <details><summary>Cómo se calcula</summary><p>Art. 22 de la Ley 15/2009 (redacción vigente del texto consolidado del BOE, revisada el 14/12/2026): si la espera para cargar o descargar supera una hora, se indemniza con 2 × IPREM/día por cada hora o fracción, sin contar la primera hora y con un máximo de 10 horas al día. El segundo día, +25 %; el tercero y siguientes, +50 %. Si se pactó por escrito una cantidad mayor, se aplica esa. ${IPREM_TXT}: 40 € por hora.</p>
   <h3>Supuestos que pueden cambiar el importe</h3><ul>
   <li><b>Inicio:</b> si llegas antes de la cita se cuenta desde la cita, porque la ley cuenta desde la puesta a disposición «en los términos requeridos por el contrato». Si llegas tarde se cuenta desde tu llegada, pero el cargador puede discutirlo.</li>
   <li><b>Fracción:</b> cualquier fracción cuenta como hora completa (4 h 40 min − 1 h = 3 h 40 min → 4 horas).</li>
@@ -676,7 +716,8 @@ VIEWS.mas=()=>{
   <li><b>IPREM:</b> 20 €/día mientras no haya Presupuestos nuevos; si cambia, cambia la tarifa.</li>
   <li><b>Pacto:</b> si tu contrato fija más por hora, se usa esa cantidad.</li></ul></details>
   <details><summary>Plazos</summary><p>Art. 79 de la Ley 15/2009: la reclamación de paralizaciones prescribe al año. El año empieza cuando pasan tres meses desde el encargo, o desde el día en que pudo reclamarse si es posterior. Reclamar por escrito suspende el plazo hasta que la rechacen por escrito. Sin la fecha del encargo, CronoTaco toma la de la espera y lo avisa. Hasta 15.000 € se presume que ambas partes aceptan la Junta Arbitral del Transporte (art. 38 LOTT), que no exige abogado.</p></details>
-  <details><summary>Fuentes oficiales</summary><ul><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2009-18004">Ley 15/2009 (BOE consolidado)</a></li><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2022-3290">Real Decreto-ley 3/2022</a></li><li><a href="https://www.sepe.es/HomeSepe/prestaciones-desempleo/Cuantias-anuales.html">SEPE: IPREM</a></li><li><a href="https://www.juntaex.es/es/w/3660">Junta Arbitral del Transporte</a></li></ul><p class="note">Consultadas el 13/12/2026.</p></details>
+  <details><summary>Fuentes oficiales</summary><ul><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2009-18004">Ley 15/2009 (BOE consolidado)</a></li><li><a href="https://www.boe.es/buscar/act.php?id=BOE-A-2022-3290">Real Decreto-ley 3/2022</a></li><li><a href="https://www.sepe.es/HomeSepe/prestaciones-desempleo/Cuantias-anuales.html">SEPE: IPREM</a></li><li><a href="https://www.juntaex.es/es/w/3660">Junta Arbitral del Transporte</a></li></ul><p class="note">Consultadas el 14/12/2026. Si cambia el IPREM, CronoTaco actualiza la tarifa y las esperas ya registradas conservan la de su fecha.</p></details>
+  <details><summary>Quién puede reclamar</summary><p>La indemnización la reclama el <b>porteador</b>: el transportista que contrató el porte, sea autónomo o empresa, frente a quien se lo encargó (puede ser una agencia, no el almacén). Si eres <b>conductor asalariado</b>, la reclama tu empresa: CronoTaco te prepara un informe para ella. Solo se indemniza la paralización por causas que no te sean imputables.</p><p>Ahora: <b>${S.prefs.quien?CTM.QUIEN[S.prefs.quien].t:"sin indicar"}</b>. <button class="link" id="b-qq">Cambiar</button></p></details>
   <details><summary>Permisos y datos</summary>
   <p>No hace falta cuenta. Todo se guarda en este navegador. Ubicación: solo al pulsar «Añadir mi ubicación»; si la deniegas, sigues sin ella. Fotos: solo cuando las haces. IA: lee el albarán solo para proponer datos que tú confirmas.</p>
   ${IN_CLAUDE?'':'<span hidden>'}<label style="display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;min-height:44px;cursor:pointer"><input type="checkbox" id="c-ia" style="width:24px;height:24px;margin:2px 0 0" ${S.prefs.iaFotos?'checked':''}> Dejar que la IA lea mis propias fotos (piloto). La foto se envía al servicio de IA solo para leer los datos.</label>${IN_CLAUDE?'':'</span>'}
@@ -698,6 +739,7 @@ VIEWS.mas=()=>{
   <div class="scroll"><table><thead><tr><th>Part.</th><th>Sin ayuda</th><th>Atasco</th><th>Pagaría</th><th>Cobrado</th></tr></thead><tbody>${S.tests.filter(t=>t.h).map(t=>`<tr><td>${esc(t.a)}</td><td>${esc(t.h)}</td><td>${esc(t.s)}</td><td>${t.p?eur(+t.p):'—'}</td><td>${eur(+t.c||0)}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">${S.tests.filter(t=>t.h).length?`${S.tests.filter(t=>t.h==='Sí').length} de ${S.tests.filter(t=>t.h).length} completaron sin ayuda (objetivo: 4 de 5).`:'Objetivo: 4 de 5 completan el expediente sin ayuda.'} Un expediente generado no es dinero cobrado.</p></details>
   `:''}${IN_CLAUDE?`<details><summary>Competencia y precios</summary><p>Gestión de muelles, flotas y bolsas de carga registran paradas, pero no las convierten en importe ni en reclamación. Gestorías y factoring no cubren esperas sin factura, y un abogado es caro para 40–400 €. Hipótesis a validar en el piloto: gratis registrar y calcular; 6,90 € por expediente o 9,90 €/mes ilimitado; 29,90–49,90 €/mes para flotas pequeñas; alianzas con asociaciones y abogados.</p></details>`:''}`;
+  $('#b-qq').onclick=()=>{S.prefs.quien='';save();toast('Te lo preguntaremos al preparar la reclamación.');VIEWS.mas()};
   $('#c-ia').onchange=e=>{S.prefs.iaFotos=e.target.checked;save()};
   $('#c-loc')&&($('#c-loc').onchange=e=>{S.prefs.local=e.target.checked;save()});
   $('#c-ga')&&($('#c-ga').onchange=e=>{S.prefs.consent=e.target.checked?'si':'no';save();if(e.target.checked)loadGA();else toast('Medición desactivada. Se aplica al recargar.')});
@@ -717,6 +759,17 @@ function consentBar(){
 }
 try{const hm=location.hash.match(/piloto=(\w{1,12})/);if(hm){S.prefs.code=hm[1];save()}}catch(e){}
 loadGA();render();consentBar();
+/* recuperación: si el navegador perdió el almacenamiento local, se restaura la copia de IndexedDB */
+IDB.get(KEY).then(j=>{try{if(!j)return;const B=JSON.parse(j);const nb=(B.cases||[]).length,na=S.cases.length;if(nb>na||(nb===na&&(B.saved||0)>(S.saved||0)&&nb>0&&JSON.stringify(B.cases)!==JSON.stringify(S.cases))){const keep=S.prefs;S=B;S.prefs=S.prefs||keep;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(nb>na)toast('Hemos recuperado tus registros guardados.');render()}}catch(e){}});
+/* al volver a la app (desbloqueo, cambio de app) se recalcula todo con la hora real */
+const resync=()=>{if(document.hidden)return;try{const L=JSON.parse(localStorage.getItem(KEY)||'null');if(L&&Array.isArray(L.cases)&&(L.saved||0)>(S.saved||0)){S=L}}catch(e){}if(['espera','home','lista'].includes(S.ui.scr))render()};
+document.addEventListener('visibilitychange',resync);window.addEventListener('pageshow',e=>{if(e.persisted)resync()});window.addEventListener('focus',resync);
+/* sin cobertura */
+const net=()=>{let b=$('#off');if(navigator.onLine){b&&b.remove();return}if(!b){b=document.createElement('p');b.id='off';b.className='msg warn';b.setAttribute('role','status');b.textContent='Sin conexión: puedes registrar, calcular y descargar el PDF igual. Todo se guarda en el móvil.';$('.app').insertBefore(b,$('#scr'))}};
+window.addEventListener('online',net);window.addEventListener('offline',net);net();
+/* aplicación instalable y uso sin conexión */
+if('serviceWorker' in navigator&&!IN_CLAUDE&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e;if(S.ui.scr==='home')render()});
 }
 </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8c7726d6608344658dd8a04b1a6e92d5"}'></script>
