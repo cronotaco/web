@@ -260,6 +260,7 @@ const CFG={ga:'',piloto:true,dominio:'https://cronotaco.com'};
 const IN_CLAUDE=typeof claude!=='undefined'&&!!claude?.use;
 function track(name,params={}){
   try{
+    if(window.__m){const k=C(S.ui.id);if(!k||!k.demo)__m(/preparar|expediente|confirmado/.test(name)?'copia':'uso')}
     const c=C(S.ui.id);const secs=c&&c.tIni?Math.round((Date.now()-c.tIni)/1000):undefined;
     (S.funnel=S.funnel||[]).push({e:name,t:Date.now()});if(S.funnel.length>300)S.funnel.splice(0,100);
     if(CFG.ga&&S.prefs.consent==='si'&&window.gtag)gtag('event',name,{...params,segundos:secs,demo:c?.demo?1:0});
@@ -772,6 +773,6 @@ if('serviceWorker' in navigator&&!IN_CLAUDE&&(location.protocol==='https:'||loca
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e;if(S.ui.scr==='home')render()});
 }
 </script>
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8c7726d6608344658dd8a04b1a6e92d5"}'></script>
+<script defer src="m.js"></script><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "8c7726d6608344658dd8a04b1a6e92d5"}'></script>
 </body>
 </html>
